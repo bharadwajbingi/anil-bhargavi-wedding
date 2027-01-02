@@ -1,12 +1,13 @@
 function garden(ctx,people,invalidate=()=>{}){
  let bank={},objects=[],seed=187,TAU=Math.PI*2,rand=()=>((seed=seed*16807%2147483647)/2147483647);
  const gold='#ce882d',cream='#fff2cf',ruby='#ab1e42',leaf='#276748',amber='#ffac0e',pink='#f58088',tones=[ruby,pink,cream,amber];
+ const lean=typeof navigator!=="undefined"&&(navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4);
  let c;
  function shrink(b){
   while(b.width>64||b.height>128){let sm=document.createElement('canvas');sm.width=Math.ceil(b.width/2);sm.height=Math.ceil(b.height/2);sm.getContext('2d').drawImage(b,0,0,sm.width,sm.height);b.small=sm;b=sm}
  }
  function art(name,w,h,draw){
- const b=document.createElement('canvas');const factor=['pillar','gate','rangoli','rosette','banana','top3'].includes(name)?3:2;b.width=w*factor;b.height=h*factor;c=b.getContext('2d');c.scale(factor,factor);draw();bank[name]=b;shrink(b)
+ const b=document.createElement('canvas');const factor=lean?(name==="front"?1.25:1.5):['pillar','gate','rangoli','rosette','banana','top3'].includes(name)?3:2;b.width=w*factor;b.height=h*factor;c=b.getContext('2d');c.scale(factor,factor);draw();bank[name]=b;shrink(b)
  }
  function grad(x,w,colors){let g=c.createLinearGradient(x,0,x+w,0);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
  const brass=(x,w)=>grad(x,w,['#8c4121',gold,'#fff1a0','#eba63b','#8a4020']);
@@ -152,7 +153,7 @@ function garden(ctx,people,invalidate=()=>{}){
   for(const [x,y] of outline.reverse())brush.lineTo(700-x,y);
   brush.lineTo(653,724);brush.lineTo(47,724);brush.closePath();brush.clip();
   brush.drawImage(sourceTower,1030,0,700,724,0,0,700,724);
-  bank.rajagopuram=tower;invalidate()
+  shrink(tower);bank.rajagopuram=tower;invalidate()
  };
  sourceTower.src='assets-rajagopuram.webp';
  art('arcade',240,114,()=>{
@@ -316,12 +317,13 @@ function garden(ctx,people,invalidate=()=>{}){
  const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
  plaza.addColorStop(0,'#cea576');plaza.addColorStop(.48,'#ffe3b5');plaza.addColorStop(1,'#b78252');
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
- // The distant tower enters on the right as the camera returns to the aisle.
- if(bank.rajagopuram && t>16){
-  const [tx,ty,,scale]=point(9.4,0,75.2);
-  const h=23.4*scale,w=h*.84;
-  ctx.globalAlpha=.92*S(16,18.3,t);
-  ctx.drawImage(bank.rajagopuram,tx-w/2,ty-h,w,h);
+ // Keep the distant landmark in sight with gentler parallax than the foreground.
+ if(bank.rajagopuram){
+  const scale=F/(75.2-z),tx=180+9.4*scale-45*A+39*(1-S(2,17,t)),ty=horizon+y*scale;
+  const h=23.4*scale+19*(1-S(3,18,t)),w=h*.84;
+  ctx.globalAlpha=.92;
+  let tower=bank.rajagopuram;while(tower.small&&tower.height>h*ctx.canvas.width/180)tower=tower.small;
+  ctx.drawImage(tower,tx-w/2,ty-h,w,h);
   ctx.globalAlpha=1;
  }
  const bay=2310/(64-z),pan=(180-F*A/B)%bay;
@@ -345,7 +347,7 @@ function garden(ctx,people,invalidate=()=>{}){
  // Adaptive subdivisions make near-camera foreshortening perspective-correct.
  function floorDecal(texture,wx,wz,width,length){
   const center=point(wx,.004,wz),d=center[2],K=center[3],r=Math.hypot(width,length)*.5;
-  if(d+r<.8||d-r>42)return;
+  if(d+r<.8||d-r>42||Math.abs(wx*B-x*B-(wz-z)*A)>r+182*(d+r)/F)return;
   // Cull the whole footprint once even its far edge is below the viewport.
   if(d+r<F*(y-.004)/(D*(640-horizon)))return;
   const x0=wx-width/2,z0=wz+length/2;
@@ -357,6 +359,13 @@ function garden(ctx,people,invalidate=()=>{}){
   let tex=texture;
   while(tex.small&&tex.width>Math.max(20,K*width)*3)tex=tex.small;
   const large=width>1,rows=large?(d<7?7:d<12?4:2):(d<5?2:1),cols=large?(d<7?4:d<12?2:1):1;
+  // Small pavement flowers fit a single affine patch at motion resolution.
+  if(!large&&d>5&&ctx.canvas.width<=810){
+   const [p,q,,v]=corners;
+   ctx.save();ctx.transform((q[0]-p[0])/tex.width,(q[1]-p[1])/tex.width,
+    (v[0]-p[0])/tex.height,(v[1]-p[1])/tex.height,p[0],p[1]);
+   ctx.drawImage(tex,0,0);ctx.restore();return
+  }
   const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>corner(i/cols,j/rows)));
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
    const p=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]];
@@ -472,12 +481,13 @@ function garden(ctx,people,invalidate=()=>{}){
  const sway=['coconut','banana','hedge'].includes(o.id)?(.011+.006*(o.id==='banana'))*Math.sin(t*2.1+o.z*.72+o.x*.6):0;
  queue.push({d:d+o.bias,X,Y,w,h,im,id:o.id,sway,fade:String(o.id).startsWith('gaja')?S(3.75,5.4,d):o.near?1-S(13,17,d):1})
  }
- for(let sign of [-1,1])for(let i=0;i<4;i++)for(let n=0;n<32;n++){
+ for(let sign of [-1,1])for(let i=0;i<4;i++)if(gates[i+1]>z-3)for(let n=0;n<32;n++){
  let r=n/32,[X,Y,d,K]=point(sign*2.16+Math.sin(t*2.2+n*.17+i)*.026*Math.sin(Math.PI*r),(i?5.71:4.71+r)-4.6*r*(1-r),gates[i]+(gates[i+1]-gates[i])*r);
  if(d>.5&&d<25&&X>-15&&X<375&&Y>-85&&Y<640)queue.push({d,X,Y,K,n})}
  queue.sort((a,b)=>b.d-a.d);
  for(let q of queue){if(q.door){paintDoor(q);continue}let {X,Y,w,h,im,K,n,id}=q;
  if(!im){ctx.fillStyle='#fff7bd';ctx.beginPath();ctx.arc(X,Y,K*.038,0,TAU);ctx.fill();if(n%4===1){ctx.fillStyle=tones[(n>>2)%4];ctx.beginPath();ctx.moveTo(X-K*.13,Y);ctx.lineTo(X+K*.13,Y);ctx.lineTo(X,Y+.36*K);ctx.fill()}continue}
+ if(q.fade<=0||X+w*.75<0||X-w*.75>360)continue;
  if(q.fade<1)ctx.globalAlpha=q.fade;
  if(String(id).startsWith('base')){
   const surf=ctx.createLinearGradient(X-w*.5,Y,X+w*.5,Y);

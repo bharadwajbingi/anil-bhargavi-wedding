@@ -15,16 +15,17 @@ function mountWalkthrough(s){
  const old=journey.cloneNode(true);
  let root=document.createElement('section');root.className='walk';root.id='top';
  root.innerHTML=`<div class="walk-pin"><div class="walk-frame"><canvas id="walk-canvas" width="720" height="1280" role="img" aria-label="Illustrated journey through the wedding courtyard"></canvas><div class="walk-fallback" aria-hidden="true"></div><div class="walk-information" id="walk-information"></div><button class="entry-open" type="button" aria-label="Open the entrance doors"><span class="entry-cue"><span class="entry-rings" aria-hidden="true"></span><span>Tap to open</span></span></button><div class="walk-controls"><div class="walk-hint">Scroll to explore</div><button type="button" class="walk-play" aria-pressed="false"><span class="tour-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path class="tour-triangle" d="M7 5.5 14 10 7 14.5Z" fill="currentColor"/><path class="tour-pause" d="M8 6v8m4-8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tour-label">Play tour</span></button><a class="walk-details" href="#event-details">Details</a></div>${floralProgress()}<div class="walk-load" aria-live="polite"></div></div></div>`;
+ const limited=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
  const breeze=document.createElement('div');
  breeze.className='rose-drift';breeze.setAttribute('aria-hidden','true');
- for(let i=0;i<12;i++){
+ for(let i=0;i<(limited?8:12);i++){
   const petal=document.createElement('i'),duration=11+(i*7%13)*.64;
   const lane=3+(i*13%16);
   petal.style.cssText='left:'+(i%2?100-lane:lane)+'%;width:'+(5+i*5%7)+'px;--fall:'+duration+'s;--start:'+(-duration*((i*7%18)+.4)/18)+'s;--wind:'+(i%2?-1:1)*(11+i%6*3)+'px;--spin:'+(3.6+i%7*.47)+'s';
   breeze.append(petal)
  }
  const flock=document.createElement('div');flock.className='sky-flight';flock.setAttribute('aria-hidden','true');
- for(let j=0;j<2;j++){
+ for(let j=0;j<(limited?1:2);j++){
   const group=document.createElement('div');
   for(const [i,dy] of [0,-8,6,-12,10].entries()){
    const bird=document.createElement('span');
@@ -41,20 +42,15 @@ function mountWalkthrough(s){
  if(!ctx){root.replaceWith(old);return;}
  document.documentElement.classList.add('tour-page');
  const pin=root.querySelector('.walk-pin'),corners=document.querySelector('.corner-actions');
- let quality=0,full=3,motion=2.5,settle=0;
+ let quality=0,full=3,motion=2.5;
  function resolution(scale){
   if(quality===scale)return;
   quality=scale;canvas.width=360*scale;canvas.height=640*scale;
   ctx.scale(scale,scale);ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality=scale===full?'high':'medium';
- }
- function sharpen(){
-  if(!destroyed&&visible&&!playing&&target===position&&quality!==full){
-   resolution(full);paint(position);
-  }
+  ctx.imageSmoothingQuality=scale===full?'high':'low';
  }
   const titles=['With the blessings of our families','The promise','Blessings for the bride','Blessings for the groom','The sacred union'];
- const stops=[0,5.15,10.1,14.8,21.7];
+
  const cards=[`<p class="eyebrow">${titles[0]}</p><h1>${esc(short(s.groomName))} <i>&amp;</i> ${esc(short(s.brideName))}</h1><p class="walk-date">${esc(s.heroDateFull)}</p>`,...s.events.map((e,i)=>`<p class="eyebrow">${titles[i+1]}</p><h2>${esc(e.title)}</h2><p class="walk-date">${esc(e.dateLabel)}</p><p class="walk-time">${esc(e.timeLabel||'Timing to be announced')}</p><div class="walk-venue"><span>${esc(e.venueName)}${i===0 && e.venueAddress?" · "+esc(e.venueAddress):""}</span>${maps(e)}</div>`)];
   info.innerHTML=cards[0];info.classList.add('intro');
  let destroyed=false,raf=0,lastFrame=-1,lastChapter=-2,target=0,visible=true;
@@ -64,7 +60,7 @@ function mountWalkthrough(s){
  let seconds=n/FPS;
  // Birds and drifting petals belong inside the courtyard only.
  const inside=Math.max(0,Math.min(1,(seconds-2.62)/.20));
- breeze.style.opacity=flock.style.opacity=String(inside);
+ if(breeze.style.opacity!==String(inside))breeze.style.opacity=flock.style.opacity=String(inside);
  draw(seconds);flock.style.top='10%';const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
@@ -73,96 +69,133 @@ function mountWalkthrough(s){
  const fraction=n/(FRAME_COUNT-1),filled=fraction*petals.length,percent=Math.round(fraction*100);
  if(progress.getAttribute('aria-valuenow')!==String(percent))progress.setAttribute('aria-valuenow',String(percent));
  for(let i=0;i<petals.length;i++){
-  const p=Math.max(0,Math.min(1,filled-i)),c=i%2?[222,148,36]:[180,52,77],idle=[255,241,210];
+  const p=Math.max(0,Math.min(1,filled-i));if(petals[i].level===p)continue;petals[i].level=p;const c=i%2?[222,148,36]:[180,52,77],idle=[255,241,210];
   // The petal changes from translucent ivory to full marigold/rose color.
   petals[i].style.fill='rgb('+idle.map((v,k)=>Math.round(v+(c[k]-v)*p)).join(',')+')';
   petals[i].style.fillOpacity=String(.52+.48*p);
  }
  if((n>=550)!==(hint.textContent==='Scroll for details'))hint.textContent=n>=550?'Scroll for details':'Scroll to explore';
  hint.classList.toggle('subtle',n>70);
- const entranceVisible=n<4&&!playing&&opening===null;entry.hidden=!entranceVisible;entry.tabIndex=entranceVisible?0:-1;
+ const entranceVisible=n<4&&!playing&&!flight;entry.hidden=!entranceVisible;entry.tabIndex=entranceVisible?0:-1;
  }
  function request(){if(!raf&&!destroyed)raf=requestAnimationFrame(tick)}
 
  const play=root.querySelector('.walk-play');
- let startScroll=0,playing=false,prev=0,lastTick=0,slow=0,span=1,origin=0,position=-1,previousScroll=invite.scrollTop;
+ // Navigation is a sequence of camera destinations, independent of page length.
+ root.style.height='auto';
+ const stops=[0,2.84,5.15,10.1,14.8,(FRAME_COUNT-1)/FPS].map(t=>t*FPS);
+ const last=stops.length-1;
+ 
+ const touchScope=new AbortController(),signal=touchScope.signal;
+ let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.5:2.25;
  function measure(){
- const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
- full=Math.min(3.5,Math.max(2,Math.ceil(ratio*4)/4));motion=Math.min(full,2.5);lastFrame=-1;
- span=Math.max(1,root.offsetHeight-pin.offsetHeight);origin=root.getBoundingClientRect().top+invite.scrollTop;request()}
- function stop(sync=true){
-  if(!playing)return;
-  playing=false;play.setAttribute('aria-pressed','false');play.querySelector('.tour-label').textContent='Play tour';
-  if(sync)invite.scrollTo({top:origin+span*position/575,behavior:'instant'});
+  const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
+  full=Math.min(limited?2.5:3.5,Math.max(2,Math.ceil(ratio*4)/4));
+  motion=Math.min(full,limit);lastFrame=-1;request()
  }
- let opening=null;
+ function playback(on){
+  playing=on;previous=0;play.setAttribute('aria-pressed',String(on));
+  play.querySelector('.tour-label').textContent=on?'Pause':'Play tour';
+ }
+ function travel(to){
+  target=stops[to];
+  const distance=Math.abs(target-position);
+  if(distance<.01){position=target;flight=null;request();return}
+  const duration=to===1&&position===0?1950:Math.min(2850,1050+distance*10);
+  flight={from:position,duration,started:performance.now()};previous=0;entry.hidden=true;request()
+ }
  function tick(now){
-  raf=0;if(destroyed||!visible)return;
-  let delta=now-lastTick;lastTick=now;
-  if(opening!==null){
-   const u=Math.min(1,(now-opening)/1950);
-   position=target=2.84*24*u*u*(3-2*u);
-   invite.scrollTop=origin+span*position/575;
-   if(u===1)opening=null;
+  raf=0;if(destroyed||!visible||document.hidden)return;
+  const elapsed=previous?now-previous:0,dt=elapsed;
+  previous=now;
+  if(flight){
+   const u=Math.max(0,Math.min(1,(now-flight.started)/flight.duration));
+   // Ease at the ends, cruise through the turns with no intermediate stops.
+   const k=u<.2?u*u/.32:u>.8?1-(1-u)*(1-u)/.32:(u-.1)/.8;
+   position=flight.from+(target-flight.from)*k;
+   if(u===1){position=target;flight=null}
   }else if(playing){
-   let dt=prev?Math.min(85,now-prev):0;prev=now;
-   position=target=Math.min(575,position+dt*575/24000);
-  }else{
-   target=Math.max(0,Math.min(575,(invite.scrollTop-origin)*575/span));
-   if(position<0||Math.abs(target-position)<.035)position=target;
-   else position+=(target-position)*(1-Math.exp(-Math.min(50,delta)/84));
+   position=target=Math.min(stops[last],position+dt*FPS/1000);
+   if(position>=stops[last])playback(false)
   }
-  if(lastFrame!==position){
-   if(delta>26&&delta<200)slow++;else slow=Math.max(0,slow-0.4);
-   if(slow>=9&&motion>2){motion-=.25;slow=0}
-   const moving=opening!==null||playing||position!==target;
-   if(!quality||moving)resolution(moving?motion:full);
-   clearTimeout(settle);
-   paint(position);lastFrame=position;
+  const moving=!!flight||playing;
+  if(moving&&elapsed>0){
+   slow=elapsed>28?slow+(elapsed>55?3:1):Math.max(0,slow-.5);
+   if(slow>=7&&motion>1.25){motion=limit=Math.max(1.25,motion-.25);slow=0}
   }
-  if(playing&&position>=575)stop();
-  if(opening!==null||playing||target!==position)request();
-  else if(quality!==full){clearTimeout(settle);settle=setTimeout(sharpen,85)}
+  if(lastFrame!==position||(!moving&&quality!==full)){
+
+   resolution(moving?motion:full);paint(position);lastFrame=position
+  }
+  if(moving)request()
  }
- play.onclick=()=>{if(playing)return stop();startScroll=invite.scrollTop;playing=true;prev=0;if(position>=574||position<0)position=0;play.setAttribute('aria-pressed','true');play.querySelector('.tour-label').textContent='Pause';entry.hidden=true;request()};
- const interrupt=e=>{opening=null;if(playing&&!play.contains(e.target)&&!e.target.closest?.('.corner-actions'))stop()};
- const hide=()=>{if(document.hidden)stop()};document.addEventListener("visibilitychange",hide);
- const actions=['pointerdown','wheel','keydown','touchmove'];
- actions.forEach(k=>addEventListener(k,interrupt,{passive:true}));
- function onScroll(){const current=invite.scrollTop;if(playing&&Math.abs(current-startScroll)>2)stop(false);if(Math.abs(current-previousScroll)>innerHeight*1.5){position=target=Math.max(0,Math.min(575,(current-origin)*575/span));lastFrame=-1}previousScroll=current;request()}
- function goTo(sec){stop(false);invite.scrollTo({top:origin+span*sec/24,behavior:'smooth'});}
- // Handle vertical camera swipes here so browser chrome doesn't follow them.
- const touchScope=new AbortController();let finger=null,velocity=0,glide=0,lastMove=0;
- const halt=()=>{cancelAnimationFrame(glide);velocity=0;finger=null};
+ function details(){
+  if(playing)playback(false);
+  if(flight){position=target;flight=null;request()}
+  schedule.scrollIntoView({block:'start',behavior:'smooth'})
+ }
+ function step(direction){
+  if(flight)return;
+  if(playing)playback(false);
+  const next=direction>0?stops.findIndex(v=>v>position+.01):stops.reduce((index,v,i)=>v<position-.01?i:index,-1);
+  if(next>=0)travel(next);
+  else if(direction>0)details()
+ }
+ play.onclick=()=>{
+  if(playing){playback(false);request();return}
+  flight=null;if(position>=stops[last])position=target=0;
+  playback(true);entry.hidden=true;request()
+ };
+ entry.onclick=()=>{if(!flight&&!playing&&position<4)travel(1)};
+ root.querySelector('.walk-details').onclick=e=>{e.preventDefault();details()};
+ for(const btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>{
+  playback(false);flight=null;position=target=stops[Number(btn.dataset.stop)+1];
+  invite.scrollTo({top:0,behavior:'instant'});lastFrame=-1;request()
+ };
+ invite.querySelector('.end a[href="#top"]')?.addEventListener('click',e=>{
+  e.preventDefault();playback(false);flight=null;position=target=0;
+  invite.scrollTo({top:0,behavior:'instant'});lastFrame=-1;request()
+ },{signal});
+ let finger=null;
  pin.addEventListener('touchstart',e=>{
-  halt();
-  if(e.touches.length===1){finger=e.touches[0].clientY;lastMove=e.timeStamp}
- },{passive:true});
- pin.addEventListener('touchmove',e=>{
-  if(e.touches.length!==1){halt();return}
-  if(finger===null)return;
-  const next=e.touches[0].clientY,dy=finger-next;
-  velocity=.4*velocity+.6*dy/Math.max(8,e.timeStamp-lastMove);
-  finger=next;lastMove=e.timeStamp;invite.scrollTop+=dy;
- },{passive:true});
- pin.addEventListener('touchcancel',halt,{passive:true});
- pin.addEventListener('touchend',e=>{
-  if(finger===null||e.timeStamp-lastMove>80)return halt();
-  finger=null;velocity=Math.min(1.65,Math.max(-1.65,velocity));let last=performance.now();
-  function coast(now){
-   const dt=Math.min(36,Math.max(0,now-last));last=now;
-   invite.scrollTop+=velocity*dt;velocity*=Math.exp(-dt/145);
-   if(Math.abs(velocity)>.035)glide=requestAnimationFrame(coast)
-  }
-  glide=requestAnimationFrame(coast)
- },{passive:true});
- invite.addEventListener('pointerdown',halt,{passive:true,signal:touchScope.signal});
- entry.onclick=()=>{halt();entry.hidden=true;opening=performance.now();request()};
- root.querySelector('.walk-details').onclick=e=>{e.preventDefault();stop(false);schedule.scrollIntoView({block:'start',behavior:'instant'})};
- for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
- let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);corners?.classList.toggle('outside-tour',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();
+  const t=e.touches[0];
+  finger=e.touches.length===1&&!flight?{x:t.clientX,y:t.clientY}:null
+ },{passive:true,signal});
+ function swipe(t){
+  if(!finger||!t)return;
+  const dy=finger.y-t.clientY;
+  if(Math.abs(dy)<24||Math.abs(dy)<Math.abs(finger.x-t.clientX)*1.15)return;
+  finger=null;
+  if(invite.scrollTop>1){invite.scrollTo({top:dy>0?pin.offsetHeight:0,behavior:'smooth'});return}
+  step(Math.sign(dy))
+ }
+ pin.addEventListener('touchmove',e=>{if(e.touches.length!==1)finger=null;else swipe(e.touches[0])},{passive:true,signal});
+ pin.addEventListener('touchend',e=>{swipe(e.changedTouches[0]);finger=null},{passive:true,signal});
+ pin.addEventListener('touchcancel',()=>finger=null,{passive:true,signal});
+ let lastWheel=-Infinity,amount=0,locked=false;
+ pin.addEventListener('wheel',e=>{
+  if(e.ctrlKey||invite.scrollTop>1||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  e.preventDefault();
+  if(e.timeStamp-lastWheel>185){amount=0;locked=false}
+  lastWheel=e.timeStamp;
+  if(flight)locked=true;
+  if(locked)return;
+  amount+=e.deltaY*(e.deltaMode?24:1);
+  if(Math.abs(amount)>=12){locked=true;step(Math.sign(amount))}
+ },{passive:false,signal});
+ addEventListener('keydown',e=>{
+  if(invite.scrollTop>1||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,dialog'))return;
+  if(e.key===' '&&e.target.closest?.('button,a'))return;
+  const d=({ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1,' ':e.shiftKey?-1:1})[e.key];
+  if(d){e.preventDefault();if(!e.repeat)step(d)}
+ },{signal});
+ document.addEventListener('visibilitychange',()=>{previous=0;if(!document.hidden)request()},{signal});
+ const watch=new IntersectionObserver(([event])=>{
+  visible=event.isIntersecting;previous=0;breeze.classList.toggle('rest',!visible);
+  corners?.classList.toggle('outside-tour',!visible);if(visible)request()
+ },{rootMargin:'100px'});
+ watch.observe(pin);measure();
  const sizeWatch=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;sizeWatch?.observe(pin);
- invite.addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});
- request();
- walkCleanup=()=>{destroyed=true;touchScope.abort();cancelAnimationFrame(glide);document.documentElement.classList.remove('tour-page');clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');invite.removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
+ addEventListener('resize',measure,{passive:true,signal});
+ walkCleanup=()=>{destroyed=true;touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
 }
