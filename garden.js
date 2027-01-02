@@ -153,7 +153,19 @@ function garden(ctx,people,invalidate=()=>{}){
   for(const [x,y] of outline.reverse())brush.lineTo(700-x,y);
   brush.lineTo(653,724);brush.lineTo(47,724);brush.closePath();brush.clip();
   brush.drawImage(sourceTower,1030,0,700,724,0,0,700,724);
-  shrink(tower);bank.rajagopuram=tower;invalidate()
+  // Composite once at full opacity into the hills. No camera parameters.
+  const ridge=bank.ridge,wall=ridge.getContext('2d');
+  wall.save();wall.setTransform(ridge.width/360,0,0,ridge.height/184,0,0);
+  wall.imageSmoothingQuality='high';
+  wall.drawImage(tower,290,48,42,54);
+  const hill=wall.createLinearGradient(0,84,0,128);
+  hill.addColorStop(0,'#b79975');hill.addColorStop(.4,'#949370');hill.addColorStop(1,'#82946a00');
+  wall.fillStyle=hill;wall.beginPath();wall.moveTo(188,126);
+  wall.bezierCurveTo(230,125,258,92,286,93);
+  wall.quadraticCurveTo(304,89,314,92);
+  wall.bezierCurveTo(333,93,345,80,360,83);
+  wall.lineTo(360,131);wall.lineTo(188,131);wall.fill();
+  wall.restore();invalidate()
  };
  sourceTower.src='assets-rajagopuram.webp';
  art('arcade',240,114,()=>{
@@ -347,11 +359,6 @@ function garden(ctx,people,invalidate=()=>{}){
  const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
  plaza.addColorStop(0,'#cea576');plaza.addColorStop(.48,'#ffe3b5');plaza.addColorStop(1,'#b78252');
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
- if(bank.rajagopuram){
-  let tower=bank.rajagopuram;
-  while(tower.small&&tower.height>108*ctx.canvas.width/180)tower=tower.small;
-  ctx.drawImage(tower,272,180,80,108)
- }
  ctx.drawImage(bank.ridge,0,166,360,184);
  const bay=2310/(64-z),pan=(180-F*A/B)%bay;
  for(let i=pan-bay;i<361;i+=bay)ctx.drawImage(bank.arcade,i,horizon-bay*.35,bay+.5,bay*.475);
