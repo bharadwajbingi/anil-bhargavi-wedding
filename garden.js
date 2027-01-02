@@ -319,8 +319,8 @@ function garden(ctx,people,invalidate=()=>{}){
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
  // A landmark at infinity: constant size, bearing changes only with camera yaw.
  if(bank.rajagopuram){
-  const tx=180-410*A/B,ty=horizon+4;
-  const h=149,w=104;
+  const tx=180+600*(.26*B-A)/(B+.26*A),ty=horizon+4;
+  const h=119,w=94;
   ctx.globalAlpha=1;
   let tower=bank.rajagopuram;while(tower.small&&tower.height>h*ctx.canvas.width/180)tower=tower.small;
   ctx.drawImage(tower,tx-w/2,ty-h,w,h);
