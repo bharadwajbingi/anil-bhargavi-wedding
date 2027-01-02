@@ -137,38 +137,24 @@ function garden(ctx,people,invalidate=()=>{}){
   box(x,y,w,8,umber);box(x-3,y-3,w+6,5,stone(x,w));box(x,y-4,w,1.7,ivory)
   for(let k=x+4;k<x+w-2;k+=7)box(k,y+3,3,4,'#d8995f')
  }
- function niche(x,y,w){
-  c.save();c.translate(x,y);c.scale(w/26,1);
-  box(-12,3,24,36,stone(-12,24));oval(0,9,12,10,clay);
-  oval(0,10,9,8,umber);box(-9,10,18,27,'#713b32');
-  for(let i of [-11,8]){box(i,11,3,27,ivory);box(i-1,30,5,3,gold)}
-  oval(0,12,4,5,'#ffda91');oval(0,22,4,7,'#eca358');oval(0,30,6,5,'#dc9565');
-  oval(-5,21,1.6,6,cream,.4);oval(5,21,1.6,6,cream,-.4);
-  box(-8,34,16,3,ivory);oval(0,1,2,3,gold);c.restore()
- }
- for(let i=0;i<8;i++){
-  const W=364-i*30;
-  art('tier'+i,W,64,()=>{
-   box(10,0,W-20,57,stone(10,W-20));box(10,15,W-20,6,'#96502f');
-   const count=13-2*Math.floor(i/2),step=(W-24)/count;
-   for(let j=0;j<count;j++)niche(12+step*(j+.5),12,step*.9);
-   for(let x of [23,W/2,W-23]){
-    box(x-16,11,32,43,stone(x-16,32));oval(x,12,17,9,'#ce8552');oval(x,10,13,6,ivory);
-    niche(x,10,25);oval(x,4,2,4,gold)
-   }
-   course(4,55,W-8)
-  })
- }
- art('crest',180,84,()=>{
-  box(17,41,146,33,stone(17,146));
-  const roof=c.createLinearGradient(0,25,0,61);
-  ['#8d5032','#ffedaf','#c68b50','#784533'].forEach((v,i)=>roof.addColorStop(i/3,v));
-  box(16,26,148,34,roof);
-  for(let i=17;i<165;i+=5){box(i,28,1.4,30,'#76391899');box(i+1.4,29,.9,29,ivory)}
-  for(let x of [16,90,164]){oval(x,46,13,21,stone(x-13,26));niche(x,32,19)}
-  for(let i=0;i<7;i++){let x=24+22*i;box(x-1,4,2,22,clay);oval(x,14,5,7,brass(x-5,10));oval(x,23,7,2,gold);oval(x,4,2,4,gold)}
-  course(5,74,170)
- })
+ // Isolate just the carved silhouette in the original panorama once.
+ // Its sky, trees and colonnade never cover the live courtyard.
+ const sourceTower=new Image();
+ sourceTower.onload=()=>{
+  const tower=document.createElement('canvas');tower.width=700;tower.height=724;
+  const brush=tower.getContext('2d');
+  brush.beginPath();
+  const outline=[[32,610],[46,584],[42,543],[58,539],[60,522],[69,501],[73,461],[87,457],[92,424],[102,422],[101,382],[118,377],[117,351],[126,347],[125,314],[137,310],[141,284],[150,280],[149,255],[160,252],[161,225],[170,217],[170,193],[177,190],[179,169],[187,165],[187,141],[196,138],[191,103],[193,68],[200,58],[201,47],[218,31],[231,38],[230,48],[219,46],[222,56],[234,62]];
+  for(const [x,y] of outline)brush.lineTo(x,y);
+  for(const x of [262,299,335,370,405,441]){
+   for(const [dx,y] of [[-11,61],[-7,52],[-11,45],[-10,37],[-4,33],[-5,26],[0,16],[5,26],[4,33],[10,37],[11,45],[7,52],[11,61]])brush.lineTo(x+dx,y)
+  }
+  for(const [x,y] of outline.reverse())brush.lineTo(700-x,y);
+  brush.lineTo(653,724);brush.lineTo(47,724);brush.closePath();brush.clip();
+  brush.drawImage(sourceTower,1030,0,700,724,0,0,700,724);
+  bank.rajagopuram=tower;invalidate()
+ };
+ sourceTower.src='assets-rajagopuram.webp';
  art('arcade',240,114,()=>{
   box(0,24,240,90,'#985c45');box(0,40,240,74,'#693e35');
   for(let i=0;i<4;i++){
@@ -318,10 +304,10 @@ function garden(ctx,people,invalidate=()=>{}){
  return function draw(t){
  const z=distance(t),
  l=S(2.88,4.66,t)-S(5.75,8.37,t),b=S(7.32,9.58,t)-S(10.65,13.06,t),g=S(12.05,14.22,t)-S(15.4,18.48,t),s=l+b+g,
- x=.59*(b-l-g),y=2.74-.49*S(.3,3.9,t)-.34*s-.29*S(17,23,t),
+ x=.59*(b-l-g),y=2.74-.49*S(.3,3.9,t)-.34*s-.29*S(17,23,t)-.46*S(17.6,22.7,t),
  a=-.614*l+.607*b-.609*g,
  pitch=-.115+.039*S(.1,3.75,t)+.004*s+.108*S(16.6,22.8,t),
- F=360*(1.14+.023*s+.062*S(18.5,23.8,t)),A=Math.sin(a),B=Math.cos(a),C=Math.sin(pitch),D=Math.cos(pitch);
+ F=360*(1.14+.023*s+.159*S(18.5,23.8,t)),A=Math.sin(a),B=Math.cos(a),C=Math.sin(pitch),D=Math.cos(pitch);
  function point(X,Y,Z){let u=X-x,v=Y-y,w=Z-z,q=u*A+w*B,d=q*D+v*C,k=F/Math.max(.05,d);return [180+k*(u*B-w*A),320-k*(v*D-q*C),d,k]}
  
  const horizon=320+F*C/D;
@@ -330,17 +316,14 @@ function garden(ctx,people,invalidate=()=>{}){
  const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
  plaza.addColorStop(0,'#cea576');plaza.addColorStop(.48,'#ffe3b5');plaza.addColorStop(1,'#b78252');
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
- // A real depth coordinate keeps the tower behind the mandapam as the view turns.
- const projectLayer=(img,Y,Z,w,h)=>{
-  const [u,v,d,k]=point(0,Y,Z);
-  if(u+w*k/2<0||u-w*k/2>360)return;
-  ctx.drawImage(img,u-w*k/2,v-k*h,w*k,k*h+.65)
- };
- ctx.globalAlpha=.94;
- projectLayer(bank.tier0,0,73.4,18,4.1);
- for(let j=0;j<8;j++)projectLayer(bank['tier'+j],3.4+j*2.76,73.4+j*.22,(364-30*j)*.049,3.32);
- projectLayer(bank.crest,25.42,75.2,8.45,4.19);
- ctx.globalAlpha=1;
+ // The distant tower enters on the right as the camera returns to the aisle.
+ if(bank.rajagopuram && t>16){
+  const [tx,ty,,scale]=point(9.4,0,75.2);
+  const h=23.4*scale,w=h*.84;
+  ctx.globalAlpha=.92*S(16,18.3,t);
+  ctx.drawImage(bank.rajagopuram,tx-w/2,ty-h,w,h);
+  ctx.globalAlpha=1;
+ }
  const bay=2310/(64-z),pan=(180-F*A/B)%bay;
  for(let i=pan-bay;i<361;i+=bay)ctx.drawImage(bank.arcade,i,horizon-bay*.35,bay+.5,bay*.475);
  function strip(u,v,f){
