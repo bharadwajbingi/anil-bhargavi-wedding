@@ -26,7 +26,7 @@ function mountWalkthrough(s){
  const old=journey.cloneNode(true);
  let root=document.createElement('section');root.className='walk';root.id='top';
  root.innerHTML=`<div class="walk-pin"><div class="walk-frame"><canvas id="walk-canvas" width="720" height="1280" role="img" aria-label="Illustrated journey through the wedding courtyard"></canvas><div class="walk-fallback" aria-hidden="true"></div><div class="walk-information" id="walk-information"></div><button class="entry-open" type="button" aria-label="Open the entrance doors"><span class="entry-cue"><span class="entry-rings" aria-hidden="true"></span><span>Tap to open</span></span></button><div class="walk-controls"><div class="walk-hint">Scroll to explore</div><button type="button" class="walk-play" aria-pressed="false"><span class="tour-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path class="tour-triangle" d="M7 5.5 14 10 7 14.5Z" fill="currentColor"/><path class="tour-pause" d="M8 6v8m4-8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tour-label">Play tour</span></button><a class="walk-details" href="#event-details">Details</a></div>${floralProgress()}<div class="walk-load" aria-live="polite"></div></div></div>`;
- const limited=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4;
+ const limited=(navigator.deviceMemory??8)<=4||(navigator.hardwareConcurrency??8)<=4;
  const breeze=document.createElement('div');
  breeze.className='rose-drift';breeze.setAttribute('aria-hidden','true');
  for(let i=0;i<(limited?8:12);i++){
@@ -74,7 +74,7 @@ function mountWalkthrough(s){
  flower.type='button';flower.className='tour-flower';flower.title='Reopen invitation';
  flower.setAttribute('aria-label','Reopen invitation from the beginning');
  flower.append(progress);document.body.append(flower);
- let quality=0,full=3,motion=2.25;
+ let quality=0,full=2.5,motion=limited?1.5:2;
  function resolution(scale){
   if(quality===scale)return;
   quality=scale;canvas.width=360*scale;canvas.height=640*scale;
@@ -86,14 +86,16 @@ function mountWalkthrough(s){
  const cards=[`<p class="eyebrow">${titles[0]}</p><h1>${esc(short(s.groomName))} <i>&amp;</i> ${esc(short(s.brideName))}</h1><p class="walk-date">${esc(s.heroDateFull)}</p>`,...s.events.map((e,i)=>`<p class="eyebrow">${titles[i+1]}</p><h2>${esc(e.title)}</h2><p class="walk-date">${esc(e.dateLabel)}</p><p class="walk-time">${esc(e.timeLabel||'Timing to be announced')}</p><div class="walk-venue"><span>${esc(e.venueName)}${i===0 && e.venueAddress?" · "+esc(e.venueAddress):""}</span>${maps(e)}</div>`)];
   info.innerHTML=cards[0];info.classList.add('intro');
  let destroyed=false,raf=0,lastFrame=-1,lastChapter=-2,target=0,visible=true;
- const portraits=s.events.map((e,i)=>{let im=new Image();im.onload=()=>{lastFrame=-1;request()};im.src=safeImage(e.imageUrl)||DEFAULT.events[i].imageUrl;return im;});
+ const portraits=s.events.map((e,i)=>{let im=new Image();im.decoding='async';im.fetchPriority=i===0?'high':'auto';im.onload=()=>{draw.preparePortrait(im);lastFrame=-1;request()};im.src=safeImage(e.imageUrl)||DEFAULT.events[i].imageUrl;return im;});
  const draw=garden(ctx,portraits,()=>{lastFrame=-1;request()});
- function paint(n){
+ flock.style.top='10%';
+ let lastOpacity=-1,lastPercent=-1;
+ function paint(n,moving){
  let seconds=n/FPS;
  // Birds and drifting petals belong inside the courtyard only.
  const inside=Math.max(0,Math.min(1,(seconds-2.62)/.20));
  if(breeze.style.opacity!==String(inside))breeze.style.opacity=flock.style.opacity=String(inside);
- draw(seconds);flock.style.top='10%';const displayed=n;
+ draw(seconds,moving);const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
  const opacity=cardOpacity(ch,seconds);
@@ -104,14 +106,12 @@ function mountWalkthrough(s){
   }
   info.classList.toggle('empty',ch<0);
  }
- info.inert=opacity<.45;
- info.style.opacity=String(opacity);
- info.style.transform='translateY('+((1-opacity)*8)+'px)';
+ if(Math.abs(opacity-lastOpacity)>.005||opacity===0||opacity===1){info.inert=opacity<.45;info.style.opacity=String(opacity);info.style.transform='translateY('+((1-opacity)*8)+'px)';lastOpacity=opacity}
  if(ch===0){const label=info.querySelector('.eyebrow'),words=n>3?'Welcome to our wedding':titles[0];if(label.textContent!==words)label.textContent=words}
  const fraction=n/(FRAME_COUNT-1),filled=fraction*petals.length,percent=Math.round(fraction*100);
- if(progress.getAttribute('aria-valuenow')!==String(percent))progress.setAttribute('aria-valuenow',String(percent));
+ if(lastPercent!==percent){progress.setAttribute('aria-valuenow',String(percent));lastPercent=percent}
  for(let i=0;i<petals.length;i++){
-  const p=Math.max(0,Math.min(1,filled-i));if(petals[i].level===p)continue;petals[i].level=p;const c=i%2?[222,148,36]:[180,52,77],idle=[255,241,210];
+  const p=Math.round(Math.max(0,Math.min(1,filled-i))*40)/40;if(petals[i].level===p)continue;petals[i].level=p;const c=i%2?[222,148,36]:[180,52,77],idle=[255,241,210];
   // The petal changes from translucent ivory to full marigold/rose color.
   petals[i].style.fill='rgb('+idle.map((v,k)=>Math.round(v+(c[k]-v)*p)).join(',')+')';
   petals[i].style.fillOpacity=String(.52+.48*p);
@@ -129,11 +129,11 @@ function mountWalkthrough(s){
  const last=stops.length-1;
  
  const touchScope=new AbortController(),signal=touchScope.signal;
- let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.75:2.25;
+ let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.5:2,lastPaintAt=0,paintCost=0,cadence=limited?32:0;
  function measure(){
   const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
-  full=Math.min(limited?2.5:3.5,Math.max(2,Math.ceil(ratio*4)/4));
-  motion=Math.min(full,limit);lastFrame=-1;request()
+  const nextFull=Math.min(limited?2.25:3,Math.max(1.5,Math.ceil(ratio*4)/4));
+  if(full!==nextFull||quality===0){full=nextFull;motion=Math.min(full,limit);lastFrame=-1;request()}
  }
  function playback(on){
   if(on)motion=Math.min(full,limit);
@@ -147,34 +147,42 @@ function mountWalkthrough(s){
   const segment=Math.min(last,Math.max(1,to+(target<position?1:0)));
   const portion=Math.min(1,distance/(stops[segment]-stops[segment-1]));
   const duration=[0,1800,2800,3650,3000,4050][segment]*Math.sqrt(portion);
-  flight={from:position,duration,segment,started:performance.now(),compensation:0};previous=0;entry.hidden=true;request()
+  flight={from:position,duration,segment,elapsed:0};previous=0;entry.hidden=true;request()
  }
  function tick(now){
   raf=0;if(destroyed||!visible||document.hidden)return;
-  const elapsed=previous?now-previous:0,dt=elapsed;
-  previous=now;
-  if(flight){
-   // Absorb isolated missed frames instead of jumping across the scene.
-   if(elapsed>90){const pause=Math.min(25,elapsed-90,120-flight.compensation);flight.started+=pause;flight.compensation+=pause}
-   const u=Math.max(0,Math.min(1,(now-flight.started)/flight.duration));
-   // Ease at the ends, cruise through the turns with no intermediate stops.
-   const k=u<.2?u*u/.32:u>.8?1-(1-u)*(1-u)/.32:(u-.1)/.8;
-   position=flight.segment===1?flight.from+(target-flight.from)*k:draw.travelFrame(flight.from,target,k);
-   if(u===1){position=target;flight=null}
-  }else if(playing){
-   position=target=Math.min(stops[last],position+dt*FPS/(position>=stops[3]&&position<stops[4]?780:900));
-   if(position>=stops[last])playback(false)
-  }
-  const moving=!!flight||playing;
-  if(moving&&elapsed>0){
-   slow=elapsed>28?slow+(elapsed>55?3:1):Math.max(0,slow-.5);
-   if(slow>=6){limit=Math.max(1.5,limit-.25);motion=Math.min(full,limit);slow=0}
-  }
-  if(lastFrame!==position||(!moving&&quality!==full)){
-
-   resolution(moving?motion:full);paint(position);lastFrame=position
-  }
-  if(moving)request()
+  const elapsed=previous?now-previous:0,dt=Math.min(100,elapsed);
+   previous=now;
+   if(flight){
+    // Keep the scene clock continuous, without jumping after a suspended frame.
+    flight.elapsed+=dt;
+    const u=Math.max(0,Math.min(1,flight.elapsed/flight.duration));
+    // Smooth acceleration into a constant-speed middle section.
+    const ramp=.19,edge=v=>ramp*(v*v*v-.5*v*v*v*v)/(1-ramp);
+    const k=u<ramp?edge(u/ramp):u>1-ramp?1-edge((1-u)/ramp):(u-ramp/2)/(1-ramp);
+    position=flight.segment===1?flight.from+(target-flight.from)*k:draw.travelFrame(flight.from,target,k);
+    if(u===1){position=target;flight=null}
+   }else if(playing){
+    const smooth=(a,b,v)=>{const f=Math.max(0,Math.min(1,(v-a)/(b-a)));return f*f*(3-2*f)};
+    const boost=smooth(stops[3],stops[3]+18,position)*(1-smooth(stops[4]-18,stops[4],position));
+    position=target=Math.min(stops[last],position+dt*FPS/(900-120*boost));
+    if(position>=stops[last])playback(false)
+   }
+   const moving=!!flight||playing;
+   const due=!moving||lastFrame<0||now-lastPaintAt>=cadence;
+   if(due&&(lastFrame!==position||(!moving&&quality!==full))){
+    resolution(moving?motion:full);const began=performance.now();paint(position,moving);lastFrame=position;lastPaintAt=now;
+    if(moving){
+     const cost=performance.now()-began;
+     paintCost=paintCost?paintCost*.8+cost*.2:cost;
+     slow=paintCost>(cadence?24:16)||elapsed>42?slow+1:Math.max(0,slow-1);
+     if(slow>=6){
+      const before=limit;limit=Math.max(1,limit-.25);motion=Math.min(full,limit);slow=0;
+      if(limit===before||paintCost>28)cadence=32;
+     }
+    }
+   }
+   if(moving)request()
  }
  function details(){
   if(playing)playback(false);
