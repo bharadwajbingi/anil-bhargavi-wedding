@@ -461,7 +461,7 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  if(id==='fire')ctx.drawImage(bank.halo,X-w*1.35,Y-h*1.74,2.7*w,2.7*w);
  if(id==='lamp'&&h>23)ctx.drawImage(bank.halo,X-w*.74,Y-h-w*.55,1.48*w,1.48*w);
- let pic=im;while(pic.small&&pic.small.height>=Math.max(8,h*pixelScale*1.15)&&pic.small.width>=Math.max(8,w*pixelScale*1.15))pic=pic.small;if(q.sway){ctx.save();ctx.translate(X,Y);ctx.rotate(q.sway);ctx.drawImage(pic,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(pic,X-w/2,Y-h,w,h);
+ let pic=im;while(!(typeof id==='number'&&q.fullPortrait)&&pic.small&&pic.small.height>=Math.max(8,h*pixelScale*1.15)&&pic.small.width>=Math.max(8,w*pixelScale*1.15))pic=pic.small;if(q.sway){ctx.save();ctx.translate(X,Y);ctx.rotate(q.sway);ctx.drawImage(pic,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(pic,X-w/2,Y-h,w,h);
  }
  function buildHaldi(k){
   if(stageCache[k]||!people[k]?.complete||!people[k]?.width)return;
@@ -644,7 +644,7 @@ function garden(ctx,people,invalidate=()=>{}){
   const img=typeof o.id==='number'?people[o.id]:bank[o.id];
   if(!img||img.complete===false||!img.width)continue;
   const view=angle+Math.atan2(X-x,Z-z);
-  const cached=stageCache[k];
+  const cached=moving?stageCache[k]:null;
   if(cached){
    if(!stageQueued[k]){stageQueued[k]=true;queue.push({id:'stageCache'+k,im:cached.pic,X:cx,Y:cy+cached.bottom*K,w:cached.w*K,h:cached.h*K,d:d+.1,fade:1-S(.85,1.35,Math.abs(view))})}
    continue
@@ -680,7 +680,7 @@ function garden(ctx,people,invalidate=()=>{}){
  if(!im){ctx.fillStyle='#fff7bd';ctx.beginPath();ctx.arc(X,Y,K*.038,0,TAU);ctx.fill();if(n%4===1){ctx.fillStyle=tones[(n>>2)%4];ctx.beginPath();ctx.moveTo(X-K*.13,Y);ctx.lineTo(X+K*.13,Y);ctx.lineTo(X,Y+.36*K);ctx.fill()}continue}
  if(q.fade<=0||X+w*.75<0||X-w*.75>360)continue;
  if(q.fade<1)ctx.globalAlpha=q.fade;
- paintSprite(ctx,q,ctx.canvas.width/360);if(q.fade<1)ctx.globalAlpha=1
+ q.fullPortrait=!moving;paintSprite(ctx,q,ctx.canvas.width/360);if(q.fade<1)ctx.globalAlpha=1
  }
  ctx.globalAlpha=.19;ctx.drawImage(bank.halo,skyX+323-201,horizon-362+214-201,402,402);ctx.globalAlpha=1;
  ctx.fillStyle=shade;ctx.fillRect(0,0,360,640);

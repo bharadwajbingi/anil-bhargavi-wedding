@@ -67,7 +67,7 @@ function mountWalkthrough(s){
   if(quality===scale)return;
   quality=scale;canvas.width=Math.round(360*scale);canvas.height=Math.round(640*scale);
   ctx.setTransform(canvas.width/360,0,0,canvas.height/640,0,0);ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality=scale===full?'high':'low';
+  ctx.imageSmoothingQuality=scale===full?'high':'medium';
  }
   const titles=['With the blessings of our families','The promise','Blessings for the bride','Blessings for the groom','The sacred union'];
 
@@ -126,7 +126,7 @@ function mountWalkthrough(s){
   const ratio=cssRatio*(window.devicePixelRatio||1);
   ceiling=Math.min(limited?1.25:1.75,Math.max(1,Math.ceil(cssRatio*8)/8));
   limit=Math.min(limit,ceiling);
-  const nextFull=Math.min(limited?1.75:2.5,Math.max(1.25,Math.ceil(ratio*4)/4));
+  const nextFull=Math.min(limited?2.25:3,Math.max(1.5,Math.ceil(ratio*4)/4));
   if(full!==nextFull||quality===0){full=nextFull;motion=Math.min(full,limit);lastFrame=-1;request()}
  }
  function playback(on){
