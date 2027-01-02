@@ -75,10 +75,24 @@ function garden(ctx,people,invalidate=()=>{}){
   bloom(62,45,13,'#fff3e0');bloom(47,57,12,'#e2859b');bloom(78,62,11,'#f3d2d2');
  })
  // Haldi-only brass diya, turmeric bowl and marigold floral arrangements.
- art('haldiDiya',100,75,()=>{
-  for(let i=0;i<13;i++){let a=i*TAU/13;oval(50+37*Math.cos(a),55+12*Math.sin(a),8,4,'#4d7948',a);bloom(50+35*Math.cos(a),55+11*Math.sin(a),6,i%3?'#ffbf21':'#fff4cf')}
-  oval(50,56,26,8,'#a46d2d');oval(50,49,29,10,brass(21,58));oval(50,45,25,7,'#8c5523');
-  oval(50,44,20,5,'#f1b54c');oval(50,31,4,14,'#ff951d',.1);oval(50,34,2.6,9,'#fff4b5',.1)
+ // Low brass urli with floating blossoms, instead of repetitive lamps.
+ art('walkUrli',126,74,()=>{
+  oval(63,59,54,12,'#ac875c');oval(63,48,55,20,brass(8,110));oval(63,34,53,17,'#8d642d');oval(63,33,46,13,'#779a77');oval(63,35,39,10,'#b5caa0');
+  for(let i=0;i<11;i++){const a=i*2.4;oval(63+37*Math.cos(a),34+11*Math.sin(a),7,3,'#356a40',a);bloom(63+34*Math.cos(a),34+10*Math.sin(a),6,i%4===0?'#fff4d0':i%2?'#ffbe20':'#f3a28c')}
+ })
+ art('walkBasket',116,94,()=>{
+  oval(58,77,45,12,'#bb9864');path('M13 47 Q17 88 58 90 Q100 88 103 47 Z',grad(13,90,['#b77d39','#e5b775','#fff0c7','#b77d39']));
+  for(let i=0;i<11;i++){const X=17+i*8;c.strokeStyle='#be8d4e';c.lineWidth=1.2;c.beginPath();c.moveTo(X,51);c.lineTo(58+(X-58)*.6,85);c.stroke()}
+  for(let i=0;i<18;i++){const a=i*2.4;oval(58+40*Math.cos(a),41+17*Math.sin(a),9,3,'#4f8346',a);bloom(58+35*Math.cos(a),37+16*Math.sin(a),9,i%3===0?'#fff6df':i%2?'#efb220':'#d97a8a')}
+  bloom(57,30,12,'#ffce36')
+ })
+ art('walkKalash',100,128,()=>{
+  oval(50,119,30,6,'#a98a64');oval(50,89,33,29,brass(17,66));
+  for(let y of [72,113,120])box(24,y,52,5,brass(24,52));
+  oval(50,65,24,8,'#e6bb6a');
+  for(let i=-2;i<=2;i++)oval(50+i*12,53,7,23,'#4d8046',i*.44);
+  oval(50,36,15,23,'#bd8756',-.32);oval(50,35,10,16,'#d5aa78',-.32);
+  for(let i=0;i<8;i++)bloom(19+i*9,68,6,i%3?'#ffc331':'#fff4d2')
  })
  art('haldiPot',120,138,()=>{
   oval(60,128,32,7,'#bd9b64');oval(60,98,38,32,brass(22,76));box(23,80,74,7,'#f3cd76');oval(60,74,37,9,'#fff0b0');
@@ -193,7 +207,7 @@ function garden(ctx,people,invalidate=()=>{}){
  box(8,17,204,16,'#fff0bf');for(let x of [22,198])oval(x,19,16,15,'#ffd35e')
  })
  art('rangoli',250,250,()=>{for(let j=0;j<3;j++)for(let i=0;i<24;i++){let a=i*TAU/24+j*.13,r=85-j*28;oval(125+r*Math.cos(a),125+r*Math.sin(a),33,11,[ruby,amber,pink][j],a);oval(125+(r+19)*Math.cos(a),125+(r+19)*Math.sin(a),4,4,cream)}bloom(125,125,22,cream)})
- function put(id,x,y,z,w,h,angle=null,bias=0){objects.push({id,x,y,z,w,h,angle,bias,near:['edge','petal','lotus','lamp','hedge'].includes(id)})}
+ function put(id,x,y,z,w,h,angle=null,bias=0){objects.push({id,x,y,z,w,h,angle,bias,near:['edge','petal','lotus','lamp','hedge','walkUrli','walkBasket','walkKalash'].includes(id)})}
  // Individual relief courses share a world-space axis. Wide ledges are
  // closer to the camera than the inset galleries above them.
  const ivory='#fff0ca',clay='#b16942',umber='#62322c';
@@ -281,7 +295,10 @@ function garden(ctx,people,invalidate=()=>{}){
  for(let i=0;i<46;i++){
  if(!(s<0&&(Math.abs(i-12)<3||Math.abs(i-34)<3)||s>0&&Math.abs(i-23)<3)){
  put('hedge',s*4.5,0,i,1.9,.86);}
- if(!(s<0?[12,34]:[23]).some(center=>i>=center-3.5&&i<=center+2))put('lotus',s*(2.35+rand()*1.1),0,i,.40,.21);if(i%2===0&&!(i>=9&&i<=14))put('lamp',s*1.8,0,i+.3,.29,.76);
+ if(!(s<0?[12,34]:[23]).some(center=>i>=center-3.5&&i<=center+2))put('lotus',s*(2.35+rand()*1.1),0,i,.40,.21);if((i+(s>0?2:0))%4===0&&![12,23,34].some(Z=>Math.abs(i-Z)<2)){
+  const prop=['walkUrli','walkBasket','walkKalash'][(Math.floor(i/4)+(s>0?1:0))%3];
+  put(prop,s*1.90,0,i+.3,prop==='walkKalash'?.39:.57,prop==='walkKalash'?.60:prop==='walkUrli'?.32:.40)
+ }
  }}
 
  const gates=[1,5.24,15.87,26.5,37.13];
@@ -298,7 +315,7 @@ function garden(ctx,people,invalidate=()=>{}){
  if(k)at(k===3?'pillar':'haldiPost',s*1.83,.42,k===3?-.77:.14,.35,H,true);
  if(k===3)at('pillar',s*1.83,.42,.99,.35,H,true);
  if(k===3){at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true)}
- if(k===1||k===2){at('haldiPot',s*1.75,.37,-1.04,.80,.92,true);at('haldiDiya',s*1.30,.4,-1.31,.59,.45,true);at('turmericBowl',s*.81,.4,-1.20,.41,.25,true)}}
+ if(k===1||k===2){at('haldiPot',s*1.75,.37,-1.04,.80,.92,true);at('walkUrli',s*1.30,.4,-1.31,.65,.38,true);at('turmericBowl',s*.81,.4,-1.20,.41,.25,true)}}
  if(k===1||k===2)at('seat',0,.405,0,2.2,.72,false,.15);
  if(k===3)at('fire',0,.42,-1.35,.87,.99,true);
  at(k,0,[.31,.885,.885,.39][k],-.24,[1.9,1.6,1.6,1.85][k],[2.85,2,2,2.78][k]);
@@ -611,7 +628,7 @@ function garden(ctx,people,invalidate=()=>{}){
   ctx.beginPath();ctx.ellipse(X,Y-h*.05,w*.474,h*.142,0,0,TAU);ctx.fill();
   ctx.fillStyle='#754025';ctx.beginPath();ctx.ellipse(X,Y+h*.055,w*.35,h*.042,0,0,TAU);ctx.fill();
  }
- if(['lamp','urn','coconut' ,'pillar','hedge','edge','gaja1','gaja-1','seat','engagementFlowers','haldiPost','haldiPot','haldiDiya','turmericBowl'].includes(id))ctx.drawImage(bank.shadow,X-w*.72,Y-w*.083,w*1.33,w*.158);
+ if(['lamp','urn','coconut' ,'pillar','hedge','edge','gaja1','gaja-1','seat','engagementFlowers','haldiPost','haldiPot','turmericBowl','walkUrli','walkBasket','walkKalash'].includes(id))ctx.drawImage(bank.shadow,X-w*.72,Y-w*.083,w*1.33,w*.158);
  
  if(typeof id==='number'){
   // The portrait footing and its shadow share the same projected world anchor.
