@@ -465,7 +465,7 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  function buildHaldi(k){
   if(stageCache[k]||!people[k]?.complete||!people[k]?.width)return;
-  const U=lean?80:110,half=3.85,top=5.35,bottom=1.15;
+  const U=lean?104:144,half=3.85,top=5.35,bottom=1.15;
   const pic=document.createElement('canvas');pic.width=Math.ceil(half*2*U);pic.height=Math.ceil((top+bottom)*U);
   const brush=pic.getContext('2d');brush.imageSmoothingQuality='high';
   for(const o of [...stageParts[k]].sort((a,b)=>layerOrder(b)-layerOrder(a))){

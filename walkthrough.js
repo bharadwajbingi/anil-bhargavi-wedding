@@ -62,7 +62,7 @@ function mountWalkthrough(s){
  flower.type='button';flower.className='tour-flower';flower.title='Reopen invitation';
  flower.setAttribute('aria-label','Reopen invitation from the beginning');
  flower.append(progress);document.body.append(flower);
- let quality=0,full=2,motion=limited?1:1.25;
+ let quality=0,full=2,motion=limited?1.375:1.625;
  function resolution(scale){
   if(quality===scale)return;
   quality=scale;canvas.width=Math.round(360*scale);canvas.height=Math.round(640*scale);
@@ -83,7 +83,7 @@ function mountWalkthrough(s){
  // Birds and drifting petals belong inside the courtyard only.
  const inside=Math.max(0,Math.min(1,(seconds-2.62)/.20));
  if(Math.abs(inside-lastInside)>.025||(inside===0||inside===1)&&inside!==lastInside){breeze.style.opacity=flock.style.opacity=String(inside);lastInside=inside}
- draw(seconds,moving,moving&&limit<=1);const displayed=n;
+ draw(seconds,moving,moving&&(limited||limit<=1.25));const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
  const opacity=cardOpacity(ch,seconds);
@@ -119,12 +119,13 @@ function mountWalkthrough(s){
  const last=stops.length-1;
  
  const touchScope=new AbortController(),signal=touchScope.signal;
- let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1:1.375,paintCost=0,frameCost=0,autoHoldUntil=0,autoTimer=0,fast=0,ceiling=limited?1.25:1.75;
- const minScale=.75;root.classList.toggle('camera-lean',limited);
+ let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.375:1.625,paintCost=0,frameCost=0,autoHoldUntil=0,autoTimer=0,fast=0,ceiling=limited?1.75:2,lastQualityChange=-Infinity;
+ const preferredMin=1.125,emergencyMin=.875;root.classList.toggle('camera-lean',limited);
  function measure(){
   const cssRatio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640);
   const ratio=cssRatio*(window.devicePixelRatio||1);
-  ceiling=Math.min(limited?1.25:1.75,Math.max(1,Math.ceil(cssRatio*8)/8));
+  // Spare display detail during travel; never cap motion at bare CSS resolution.
+  ceiling=Math.min(limited?1.75:2,Math.max(1.375,Math.ceil(cssRatio*1.4*8)/8));
   limit=Math.min(limit,ceiling);
   const nextFull=Math.min(limited?2.25:3,Math.max(1.5,Math.ceil(ratio*4)/4));
   if(full!==nextFull||quality===0){full=nextFull;motion=Math.min(full,limit);lastFrame=-1;request()}
@@ -135,7 +136,7 @@ function mountWalkthrough(s){
   play.querySelector('.tour-label').textContent=on?'Pause':'Play tour';
  }
  function travel(to){
-  dismissCoach(to>1);if(fast>=60){limit=Math.min(ceiling,limit+.125);fast=0}motion=Math.min(full,limit);target=stops[to];
+  dismissCoach(to>1);if(fast>=36){limit=Math.min(ceiling,limit+.125);fast=0}motion=Math.min(full,limit);target=stops[to];
   const distance=Math.abs(target-position);
   if(distance<.01){position=target;flight=null;request();return}
   const segment=Math.min(last,Math.max(1,to+(target<position?1:0)));
@@ -170,18 +171,33 @@ function mountWalkthrough(s){
     if(next>=0)travel(next);else playback(false)
    }
    const moving=!!flight;
+   // Ease resolution down as the camera accelerates, then back up as it settles.
+   // Stepped backing-store sizes avoid reallocating the canvas every display frame.
+   let wanted=full;
+   if(moving){
+    const u=Math.min(1,flight.elapsed/flight.duration);
+    const edge=Math.min(1,u/.24,(1-u)/.30);
+    const blend=edge*edge*(3-2*edge);
+    const raw=full+(motion-full)*blend;
+    wanted=Math.min(full,Math.max(motion,Math.round(raw*8)/8));
+   }
    if(lastMoving!==moving){root.classList.toggle('camera-moving',moving);lastMoving=moving}
-   if(lastFrame!==position||(!moving&&quality!==full)){
-    resolution(moving?motion:full);const began=performance.now();paint(position,moving);lastFrame=position;
+   if(lastFrame!==position||quality!==wanted){
+    resolution(wanted);const began=performance.now();paint(position,moving);lastFrame=position;
     if(moving){
      const cost=performance.now()-began;
      paintCost=paintCost?paintCost*.85+cost*.15:cost;
      if(elapsed>0&&elapsed<150)frameCost=frameCost?frameCost*.85+elapsed*.15:elapsed;
      // Never assume a fixed FPS: the scene clock advances at each real display frame.
      // Lower detail/pixel count after sustained pressure, not in response to a single spike.
-     slow=paintCost>11||frameCost>23?slow+1:Math.max(0,slow-1);
-     fast=paintCost<6.5&&frameCost>0&&frameCost<19?fast+1:0;
-     if(slow>=7){limit=Math.max(minScale,limit-.125);motion=Math.min(full,limit);slow=0;fast=0;root.classList.toggle('camera-lean',limit<=1)}
+     slow=paintCost>12||frameCost>23?slow+1:Math.max(0,slow-1);
+     fast=paintCost<8&&frameCost>0&&frameCost<19?fast+1:0;
+     if(slow>=10&&now-lastQualityChange>=400){
+       // Only exceptionally slow devices fall below the normal sharpness floor.
+       const floor=paintCost>17||frameCost>32?emergencyMin:preferredMin;
+       if(limit>floor){limit=Math.max(floor,limit-.125);motion=Math.min(full,limit);lastQualityChange=now}
+       slow=0;fast=0;root.classList.toggle('camera-lean',limited||limit<=1.25)
+      }
     }
    }
    if(moving||playing&&now>=autoHoldUntil)request()
