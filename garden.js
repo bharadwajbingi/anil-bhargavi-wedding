@@ -67,6 +67,13 @@ function garden(ctx,people,invalidate=()=>{}){
  })
  art('hedge',170,72,()=>{for(let i=0;i<5;i++)bouquet(31+i*27,42+6*Math.cos(i*3),30)})
  art('urn',100,137,()=>{oval(50,88,32,33,brass(18,64));for(let y of [55,66,115,124,132])box(26,y,48,5,brass(26,48));box(20,86,60,7,ruby);bouquet(50,36,40)})
+ // Engagement-only blush and ivory floral pedestals.
+ art('engagementFlowers',124,180,()=>{
+  const silk=grad(20,84,['#e4c1ad','#fff6e9','#e4c1ad']);
+  oval(62,171,38,7,'#c8a587');box(31,75,62,94,silk);oval(62,75,32,7,'#fff5ed');
+  for(let i=0;i<17;i++){let a=i*2.4;oval(62+39*Math.cos(a),58+23*Math.sin(a),13,5,leaf,a);bloom(62+33*Math.cos(a),53+22*Math.sin(a),10,i%3===0?'#fdf0df':i%3===1?'#e9b4bc':'#bd5977')}
+  bloom(62,45,13,'#fff3e0');bloom(47,57,12,'#e2859b');bloom(78,62,11,'#f3d2d2');
+ })
  art('lamp',58,146,()=>{box(25,48,8,94,brass(25,8));for(let [y,r] of [[138,28],[130,20],[109,10],[79,8],[59,17],[51,28]])oval(29,y,r,6,brass(29-r,r*2));for(let x of [9,29,49]){oval(x,39,5,11,'#ff7815');oval(x,42,3,7,'#fffabd')}})
  art('lotus',65,37,()=>{oval(32,28,32,8,leaf);for(let i=-3;i<=3;i++)oval(32+i*5,16+Math.abs(i)*2,6,15,i%2?pink:'#ffbad2',i*.4)})
  art('pillar',50,470,()=>{box(11,9,28,455,grad(11,28,['#c78f55',cream,'#fffded','#d69a5e']));for(let y of [0,12,28,45,390,410,430,450,460])box(2,y,46,10,brass(2,46));for(let i=0;i<55;i++)bloom(25+14*Math.sin(i*.31),52+i*6,5,i%4?amber:ruby)})
@@ -217,7 +224,7 @@ function garden(ctx,people,invalidate=()=>{}){
  for(let i=0;i<46;i++){
  if(!(s<0&&(Math.abs(i-12)<3||Math.abs(i-34)<3)||s>0&&Math.abs(i-23)<3)){
  put('hedge',s*4.5,0,i,1.9,.86);}
- if(!(s<0?[12,34]:[23]).some(center=>i>=center-3.5&&i<=center+2))put('lotus',s*(2.35+rand()*1.1),0,i,.40,.21);if(i%2===0)put('lamp',s*1.8,0,i+.3,.29,.76);
+ if(!(s<0?[12,34]:[23]).some(center=>i>=center-3.5&&i<=center+2))put('lotus',s*(2.35+rand()*1.1),0,i,.40,.21);if(i%2===0&&!(i>=9&&i<=14))put('lamp',s*1.8,0,i+.3,.29,.76);
  }}
 
  const gates=[1,5.24,15.87,26.5,37.13];
@@ -229,17 +236,18 @@ function garden(ctx,people,invalidate=()=>{}){
  at('cloth'+k,0,.42,1.23,4.2,k===0?3.94:H);
  if(k)at('top'+k,0,H-.34,k===3?-.77:-.25,4.8,1.9); 
  for(let s of [-1,1]){
- at('banana',s*2.43,0,1.25,1.24,2.5,true);
+ if(k===0)at('engagementFlowers',s*1.81,.37,-.78,.92,1.34,true);
+  else at('banana',s*2.43,0,1.25,1.24,2.5,true);
  if(k)at('pillar',s*1.83,.42,k===3?-.77:.14,.35,H,true);
  if(k===3)at('pillar',s*1.83,.42,.99,.35,H,true);
- at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true);
+ if(k){at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true)}
  if(k===1||k===2)at('urn',s*.79,.4,-1.06,.37,.5,true)}
  if(k===1||k===2)at('seat',0,.405,0,2.2,.72,false,.15);
  if(k===3)at('fire',0,.42,-1.35,.87,.99,true);
- at(k,0,[.31,.885,.885,.39][k],-.24,[2.7,1.6,1.6,1.85][k],[2.7,2,2,2.78][k]);
+ at(k,0,[.31,.885,.885,.39][k],-.24,[1.9,1.6,1.6,1.85][k],[2.85,2,2,2.78][k]);
  for(let i=first;i<objects.length;i++){
   const o=objects[i],dx=o.x-X,dz=o.z-Z;
-  o.stage={X,Z,local:dx*Math.cos(a)+dz*Math.sin(a),depth:dz*Math.cos(a)-dx*Math.sin(a),angle:a};
+  o.stage={X,Z,k,local:dx*Math.cos(a)+dz*Math.sin(a),depth:dz*Math.cos(a)-dx*Math.sin(a),angle:a};
  }
  })
  const S=(a,b,t)=>{let u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -491,14 +499,15 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  for(let o of objects){
  if(o.stage){
-  const {X,Z,local,depth,angle}=o.stage;
+  const {X,Z,k,local,depth,angle}=o.stage;
   const [cx,cy,d,K]=point(X,0,Z);
   if(d<1.9||Math.abs(cx-180)>180+4*K)continue;
   const img=typeof o.id==='number'?people[o.id]:bank[o.id];
   if(!img||img.complete===false||!img.width)continue;
   const view=angle+Math.atan2(X-x,Z-z);
   // Keep the layered stage rigid from its approach through the camera hold.
-  const aligned=view*S(.15,.65,Math.abs(view));
+  // Keep the groom-haldi set locked as a single front-facing tableau.
+   const aligned=k===2?0:view*S(.15,.65,Math.abs(view));
   const offset=local*Math.cos(aligned)-depth*Math.sin(aligned);
   const anchored=typeof o.id==='number'||o.id==='seat'||String(o.id).startsWith('base');
   const order=String(o.id).startsWith('base') ? .72 : o.id==='seat' ? .13 : typeof o.id==='number' ? -.16 : depth;
@@ -533,7 +542,7 @@ function garden(ctx,people,invalidate=()=>{}){
   ctx.beginPath();ctx.ellipse(X,Y-h*.05,w*.474,h*.142,0,0,TAU);ctx.fill();
   ctx.fillStyle='#754025';ctx.beginPath();ctx.ellipse(X,Y+h*.055,w*.35,h*.042,0,0,TAU);ctx.fill();
  }
- if(['lamp','urn','coconut' ,'pillar','hedge','edge','gaja1','gaja-1','seat'].includes(id))ctx.drawImage(bank.shadow,X-w*.72,Y-w*.083,w*1.33,w*.158);
+ if(['lamp','urn','coconut' ,'pillar','hedge','edge','gaja1','gaja-1','seat','engagementFlowers'].includes(id))ctx.drawImage(bank.shadow,X-w*.72,Y-w*.083,w*1.33,w*.158);
  
  if(typeof id==='number'){
   // The portrait footing and its shadow share the same projected world anchor.
