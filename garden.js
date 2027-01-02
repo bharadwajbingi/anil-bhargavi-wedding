@@ -316,9 +316,9 @@ function garden(ctx,people,invalidate=()=>{}){
  if(k===3)at('pillar',s*1.83,.42,.99,.35,H,true);
  if(k===3){at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true)}
  if(k===1||k===2){at('haldiPot',s*1.75,.37,-1.04,.80,.92,true);at('walkUrli',s*1.30,.4,-1.31,.65,.38,true);at('turmericBowl',s*.81,.4,-1.20,.41,.25,true)}}
- if(k===1||k===2)at('seat',0,.405,0,2.2,.72,false,.15);
+ // Haldi group artwork includes the chowki; ground it directly on the platform.
  if(k===3)at('fire',0,.42,-1.35,.87,.99,true);
- at(k,0,[.31,.885,.885,.39][k],-.24,[1.9,1.6,1.6,1.85][k],[2.85,2,2,2.78][k]);
+ at(k,0,[.31,.41,.41,.39][k],-.24,[1.9,3.50,3.50,1.85][k],[2.85,2.75,2.75,2.78][k]);
  for(let i=first;i<objects.length;i++){
   const o=objects[i],dx=o.x-X,dz=o.z-Z;
   o.stage={X,Z,k,local:dx*Math.cos(a)+dz*Math.sin(a),depth:dz*Math.cos(a)-dx*Math.sin(a),angle:a};
@@ -419,11 +419,14 @@ function garden(ctx,people,invalidate=()=>{}){
  const travelPath=new Float64Array(577);
  for(let i=1;i<travelPath.length;i++){
   const t=i/24,prev=(i-1)/24;
-  travelPath[i]=travelPath[i-1]+1+104*Math.abs(stageYaw(t)-stageYaw(prev))+5*Math.abs(distance(t)-distance(prev))
+  const dz=distance(t)-distance(prev),dy=stageYaw(t)-stageYaw(prev);
+  // Hypotenuse smooths direction changes instead of adding per-axis speed spikes.
+  travelPath[i]=travelPath[i-1]+.25+Math.hypot(135*dy,8*dz)
  }
  function along(frame){
-  const i=Math.floor(frame);return travelPath[i]+(frame-i)*(travelPath[i+1]-travelPath[i])
+  frame=Math.max(0,Math.min(575,frame));const i=Math.floor(frame);return travelPath[i]+(frame-i)*(travelPath[i+1]-travelPath[i])
  }
+ draw.travelLength=(from,to)=>Math.abs(along(to)-along(from));
  draw.travelFrame=(from,to,u)=>{
   const at=along(from)+(along(to)-along(from))*u;
   let lo=0,hi=travelPath.length-1;
@@ -514,11 +517,12 @@ function garden(ctx,people,invalidate=()=>{}){
   ctx.globalAlpha=1;
  }
  for(let side of [-1,1])for(let i=0;i<60;i++){
-  const Z=i*.79;if(Z<z-8||Z>z+19)continue;
+  const Z=i*.79;if(Z<z-8||Z>z+(moving?15:19))continue;
+  if(moving&&Z>z+9&&i%2)continue;
   floorDecal(bank.groundFloral,side*1.7,Z,.46,.36);
   if(i%2)floorDecal(bank.petal,side*1.28,Z+.27,.17,.13);
  }
- for(let [u,v] of dots){if(v<z-3||v>z+17)continue;let [X,Y,d,K]=point(u,0,v);if(d>1&&d<16&&X>-4&&X<364&&Y<640){ctx.fillStyle=Math.floor(v*10)%3?ruby:amber;ctx.fillRect(X,Y,K*.045,K*.022)}}
+ for(let [u,v] of dots){if(v<z-3||v>z+(moving?13:17))continue;let [X,Y,d,K]=point(u,0,v);if(d>1&&d<16&&X>-4&&X<364&&Y<640){ctx.fillStyle=Math.floor(v*10)%3?ruby:amber;ctx.fillRect(X,Y,K*.045,K*.022)}}
  // Solid sandstone terraces extend beneath each stage.
   for(const [side,center] of [[-1,12],[1,23],[-1,34],[0,45]]){
    const near=center-3.7,far=center+2.55;
@@ -592,11 +596,12 @@ function garden(ctx,people,invalidate=()=>{}){
   const view=angle+Math.atan2(X-x,Z-z);
   // Keep the layered stage rigid from its approach through the camera hold.
   // Keep the groom-haldi set locked as a single front-facing tableau.
-   const aligned=k===2?0:view*S(.15,.65,Math.abs(view));
+   const aligned=(k===1||k===2)?0:view*S(.15,.65,Math.abs(view));
   const offset=local*Math.cos(aligned)-depth*Math.sin(aligned);
   const anchored=typeof o.id==='number'||o.id==='seat'||String(o.id).startsWith('base');
   const order=String(o.id).startsWith('base') ? .72 : o.id==='seat' ? .13 : typeof o.id==='number' ? -.16 : depth;
-  queue.push({id:o.id,im:img,X:cx+(anchored?0:offset)*K,Y:cy-o.y*K,w:o.w*K,h:o.h*K,d:d+order,fade:1-S(.85,1.35,Math.abs(view))});
+  const group=o.id===1||o.id===2; const imageW=img.naturalWidth||img.width,imageH=img.naturalHeight||img.height;const fit=group?Math.min(o.w/imageW,o.h/imageH):0;
+  queue.push({id:o.id,im:img,X:cx+(anchored?0:offset)*K,Y:cy-o.y*K,w:(group?imageW*fit:o.w)*K,h:(group?imageH*fit:o.h)*K,d:d+order,fade:1-S(.85,1.35,Math.abs(view))});
   continue
  }
 
@@ -611,7 +616,7 @@ function garden(ctx,people,invalidate=()=>{}){
  const sway=['coconut','banana','hedge'].includes(o.id)?(.011+.006*(o.id==='banana'))*Math.sin(t*2.1+o.z*.72+o.x*.6):0;
  queue.push({d:d+o.bias,X,Y,w,h,im,id:o.id,sway,fade:String(o.id).startsWith('gaja')?S(3.75,5.4,d):o.near?1-S(13,17,d):1})
  }
- for(let sign of [-1,1])for(let i=0;i<4;i++)if(gates[i+1]>z-3)for(let n=0;n<32;n++){
+ for(let sign of [-1,1])for(let i=0;i<4;i++)if(gates[i+1]>z-3)for(let n=0;n<32;n+=(moving?2:1)){
  let r=n/32,[X,Y,d,K]=point(sign*2.16+Math.sin(t*2.2+n*.17+i)*.026*Math.sin(Math.PI*r),(i?5.71:4.71+r)-4.6*r*(1-r),gates[i]+(gates[i+1]-gates[i])*r);
  if(d>.5&&d<25&&X>-15&&X<375&&Y>-85&&Y<640)queue.push({d,X,Y,K,n})}
  queue.sort((a,b)=>b.d-a.d);

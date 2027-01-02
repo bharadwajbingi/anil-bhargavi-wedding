@@ -192,3 +192,12 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
  .walk-controls .walk-hint,.walk-controls .walk-hint.subtle{font-size:0}
  .walk-controls .walk-hint:after{content:"Swipe ↑";font-size:.72rem}
 }
+
+/* One-time visitor coaching: lightweight compositor-only hand gesture. */
+.swipe-coach[hidden]{display:none!important}
+.swipe-coach{pointer-events:none;position:absolute;z-index:7;left:50%;bottom:clamp(118px,22vh,200px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 13px 7px 9px;background:#fff8eaf5;border:1px solid #b9874970;border-radius:28px;color:#764026;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 3px 10px #56251718;animation:coach-appear .35s ease-out both}
+.swipe-demo{display:block;width:30px;height:35px;animation:coach-swipe 1.45s ease-in-out 4}
+.swipe-demo svg{width:100%;height:100%}
+@keyframes coach-appear{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes coach-swipe{0%,100%{transform:translateY(4px)}55%,75%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.swipe-coach,.swipe-demo{animation:none}}

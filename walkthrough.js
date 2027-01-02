@@ -25,8 +25,11 @@ function mountWalkthrough(s){
  if(!hero||!cover||!journey)return;
  const old=journey.cloneNode(true);
  let root=document.createElement('section');root.className='walk';root.id='top';
- root.innerHTML=`<div class="walk-pin"><div class="walk-frame"><canvas id="walk-canvas" width="720" height="1280" role="img" aria-label="Illustrated journey through the wedding courtyard"></canvas><div class="walk-fallback" aria-hidden="true"></div><div class="walk-information" id="walk-information"></div><button class="entry-open" type="button" aria-label="Open the entrance doors"><span class="entry-cue"><span class="entry-rings" aria-hidden="true"></span><span>Tap to open</span></span></button><div class="walk-controls"><div class="walk-hint">Scroll to explore</div><button type="button" class="walk-play" aria-pressed="false"><span class="tour-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path class="tour-triangle" d="M7 5.5 14 10 7 14.5Z" fill="currentColor"/><path class="tour-pause" d="M8 6v8m4-8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tour-label">Play tour</span></button><a class="walk-details" href="#event-details">Details</a></div>${floralProgress()}<div class="walk-load" aria-live="polite"></div></div></div>`;
+ root.innerHTML=`<div class="walk-pin"><div class="walk-frame"><canvas id="walk-canvas" width="720" height="1280" role="img" aria-label="Illustrated journey through the wedding courtyard"></canvas><div class="walk-fallback" aria-hidden="true"></div><div class="walk-information" id="walk-information"></div><button class="entry-open" type="button" aria-label="Open the entrance doors"><span class="entry-cue"><span class="entry-rings" aria-hidden="true"></span><span>Tap to open</span></span></button><div class="walk-controls"><div class="walk-hint">Scroll to explore</div><button type="button" class="walk-play" aria-pressed="false"><span class="tour-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path class="tour-triangle" d="M7 5.5 14 10 7 14.5Z" fill="currentColor"/><path class="tour-pause" d="M8 6v8m4-8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tour-label">Play tour</span></button><a class="walk-details" href="#event-details">Details</a></div>${floralProgress()}<div class="walk-load" aria-live="polite"></div><div class="swipe-coach" aria-hidden="true" hidden><span class="swipe-demo"><svg viewBox="0 0 40 52" fill="none" aria-hidden="true"><path d="M20 18v-9m-5 5 5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 33V22a3 3 0 0 1 6 0v8l2-1a3 3 0 0 1 4 2l2 1a3 3 0 0 1 3 3v6c0 5-4 8-9 8h-3c-4 0-6-2-8-5l-5-8a3 3 0 0 1 5-3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Scroll to explore</span></div></div></div>`;
  const limited=(navigator.deviceMemory??8)<=4||(navigator.hardwareConcurrency??8)<=4;
+ const coach=root.querySelector('.swipe-coach');let coachSeen=false,coachTimer=0;try{coachSeen=localStorage.getItem('ab-tour-scroll-v1')==='1'}catch{}
+ function dismissCoach(learned=false){clearTimeout(coachTimer);coach.hidden=true;if(learned){coachSeen=true;try{localStorage.setItem('ab-tour-scroll-v1','1')}catch{}}}
+ function scheduleCoach(){dismissCoach();if(coachSeen||playing||!visible)return;coachTimer=setTimeout(()=>{if(!coachSeen&&!flight&&!playing&&position===stops[1]&&visible)coach.hidden=false},950)}
  const breeze=document.createElement('div');
  breeze.className='rose-drift';breeze.setAttribute('aria-hidden','true');
  for(let i=0;i<(limited?8:12);i++){
@@ -98,7 +101,7 @@ function mountWalkthrough(s){
   }
   info.classList.toggle('empty',ch<0);
  }
- if(Math.abs(opacity-lastOpacity)>.005||opacity===0||opacity===1){info.inert=opacity<.45;info.style.opacity=String(opacity);info.style.transform='translateY('+((1-opacity)*8)+'px)';lastOpacity=opacity}
+ if(Math.abs(opacity-lastOpacity)>.005||(opacity===0||opacity===1)&&opacity!==lastOpacity){info.inert=opacity<.45;info.style.opacity=String(opacity);info.style.transform='translateY('+((1-opacity)*8)+'px)';lastOpacity=opacity}
  if(ch===0){const label=info.querySelector('.eyebrow'),words=n>3?'Welcome to our wedding':titles[0];if(label.textContent!==words)label.textContent=words}
  const fraction=n/(FRAME_COUNT-1),filled=fraction*petals.length,percent=Math.round(fraction*100);
  if(lastPercent!==percent){progress.setAttribute('aria-valuenow',String(percent));lastPercent=percent}
@@ -121,29 +124,32 @@ function mountWalkthrough(s){
  const last=stops.length-1;
  
  const touchScope=new AbortController(),signal=touchScope.signal;
- let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.5:2,lastPaintAt=0,paintCost=0,cadence=limited?32:0;
+ let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.25:1.75,lastPaintAt=0,paintCost=0,cadence=0,autoHoldUntil=0,autoTimer=0,fast=0;
  function measure(){
   const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
   const nextFull=Math.min(limited?2.25:3,Math.max(1.5,Math.ceil(ratio*4)/4));
   if(full!==nextFull||quality===0){full=nextFull;motion=Math.min(full,limit);lastFrame=-1;request()}
  }
  function playback(on){
-  if(on)motion=Math.min(full,limit);
+  clearTimeout(autoTimer);autoHoldUntil=0;if(on){motion=Math.min(full,limit);dismissCoach(true)}
   playing=on;previous=0;play.setAttribute('aria-pressed',String(on));
   play.querySelector('.tour-label').textContent=on?'Pause':'Play tour';
  }
  function travel(to){
-  motion=Math.min(full,limit);target=stops[to];
+  dismissCoach(to>1);motion=Math.min(full,limit);target=stops[to];
   const distance=Math.abs(target-position);
   if(distance<.01){position=target;flight=null;request();return}
   const segment=Math.min(last,Math.max(1,to+(target<position?1:0)));
-  const portion=Math.min(1,distance/(stops[segment]-stops[segment-1]));
-  const duration=[0,1800,2800,3650,3000,4050][segment]*Math.sqrt(portion);
+  const length=draw.travelLength(position,target),whole=draw.travelLength(stops[segment-1],stops[segment]);
+  const portion=Math.min(1,length/Math.max(.01,whole));
+  // Measured path length gives 3 s-class travel in either direction, without abrupt bursts.
+  const base=segment===1?1800:Math.max(1750,1000*whole/68);
+  const duration=Math.max(420,base*Math.sqrt(portion));
   flight={from:position,duration,segment,elapsed:0};previous=0;entry.hidden=true;request()
  }
  function tick(now){
   raf=0;if(destroyed||!visible||document.hidden)return;
-  const elapsed=previous?now-previous:0,dt=Math.min(100,elapsed);
+  const elapsed=previous?now-previous:0,dt=Math.min(67,elapsed);
    previous=now;
    if(flight){
     // Keep the scene clock continuous, without jumping after a suspended frame.
@@ -153,43 +159,47 @@ function mountWalkthrough(s){
     const ramp=.19,edge=v=>ramp*(v*v*v-.5*v*v*v*v)/(1-ramp);
     const k=u<ramp?edge(u/ramp):u>1-ramp?1-edge((1-u)/ramp):(u-ramp/2)/(1-ramp);
     position=flight.segment===1?flight.from+(target-flight.from)*k:draw.travelFrame(flight.from,target,k);
-    if(u===1){position=target;flight=null}
-   }else if(playing){
-    const smooth=(a,b,v)=>{const f=Math.max(0,Math.min(1,(v-a)/(b-a)));return f*f*(3-2*f)};
-    const boost=smooth(stops[3],stops[3]+18,position)*(1-smooth(stops[4]-18,stops[4],position));
-    position=target=Math.min(stops[last],position+dt*FPS/(900-120*boost));
-    if(position>=stops[last])playback(false)
+    if(u===1){
+     position=target;flight=null;
+     if(playing){
+      if(position>=stops[last])playback(false);
+      else {const dwell=position===stops[1]?800:1750;autoHoldUntil=now+dwell;autoTimer=setTimeout(request,dwell+16)}
+     }else if(position===stops[1])scheduleCoach();
+    }
+   }else if(playing&&now>=autoHoldUntil){
+    const next=stops.findIndex(v=>v>position+.01);
+    if(next>=0)travel(next);else playback(false)
    }
-   const moving=!!flight||playing;
+   const moving=!!flight;
    const due=!moving||lastFrame<0||now-lastPaintAt>=cadence;
    if(due&&(lastFrame!==position||(!moving&&quality!==full))){
     resolution(moving?motion:full);const began=performance.now();paint(position,moving);lastFrame=position;lastPaintAt=now;
     if(moving){
      const cost=performance.now()-began;
      paintCost=paintCost?paintCost*.8+cost*.2:cost;
-     slow=paintCost>(cadence?24:16)||elapsed>42?slow+1:Math.max(0,slow-1);
-     if(slow>=6){
-      const before=limit;limit=Math.max(1,limit-.25);motion=Math.min(full,limit);slow=0;
-      if(limit===before||paintCost>28)cadence=32;
-     }
+     slow=paintCost>(cadence?23:11)||elapsed>36?slow+1:Math.max(0,slow-1);
+     fast=paintCost<8&&elapsed<22?fast+1:0;
+     if(slow>=5){const before=limit;limit=Math.max(.85,limit-.2);motion=Math.min(full,limit);slow=0;fast=0;if(limit===before&&paintCost>17)cadence=29}
+     if(fast>=90&&cadence){cadence=0;fast=0}
     }
    }
-   if(moving)request()
+   if(moving||playing&&now>=autoHoldUntil)request()
  }
  function details(){
-  if(playing)playback(false);
+  dismissCoach(true);if(playing)playback(false);
   if(flight){position=target;flight=null;request()}
   schedule.scrollIntoView({block:'start',behavior:'smooth'})
  }
  function step(direction){
   if(flight)return;
+  if(direction>0&&position>=stops[1]-.01)dismissCoach(true);
   if(playing)playback(false);
   const next=direction>0?stops.findIndex(v=>v>position+.01):stops.reduce((index,v,i)=>v<position-.01?i:index,-1);
   if(next>=0)travel(next);
   else if(direction>0)details()
  }
  play.onclick=()=>{
-  if(playing){playback(false);request();return}
+  if(playing){playback(false);flight=null;target=position;request();return}
   flight=null;if(position>=stops[last])position=target=0;
   playback(true);entry.hidden=true;request()
  };
@@ -202,7 +212,7 @@ function mountWalkthrough(s){
  entry.onclick=()=>{if(!flight&&!playing&&position<4)travel(1)};
  root.querySelector('.walk-details').onclick=e=>{e.preventDefault();details()};
  for(const btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>{
-  playback(false);flight=null;position=target=stops[Number(btn.dataset.stop)+1];
+  dismissCoach(true);playback(false);flight=null;position=target=stops[Number(btn.dataset.stop)+1];
   invite.scrollTo({top:0,behavior:'instant'});lastFrame=-1;request()
  };
  invite.querySelector('.end a[href="#top"]')?.addEventListener('click',e=>{
@@ -283,11 +293,11 @@ function mountWalkthrough(s){
  },{signal});
  document.addEventListener('visibilitychange',()=>{previous=0;if(!document.hidden)request()},{signal});
  const watch=new IntersectionObserver(([event])=>{
-  visible=event.isIntersecting;previous=0;breeze.classList.toggle('rest',!visible);
+  visible=event.isIntersecting;previous=0;if(!visible)dismissCoach();breeze.classList.toggle('rest',!visible);
   corners?.classList.toggle('outside-tour',!visible);if(visible)request()
  },{rootMargin:'100px'});
  watch.observe(pin);measure();
  const sizeWatch=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;sizeWatch?.observe(pin);
  addEventListener('resize',measure,{passive:true,signal});
- walkCleanup=()=>{destroyed=true;stopCoast();flower.remove();nav.remove();touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
+ walkCleanup=()=>{dismissCoach();clearTimeout(autoTimer);destroyed=true;stopCoast();flower.remove();nav.remove();touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
 }
