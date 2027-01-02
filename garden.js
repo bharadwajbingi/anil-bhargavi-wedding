@@ -28,6 +28,27 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  art('tower',210,300,()=>{crown(105,94,62,'#e4756b');for(let x of [22,188])crown(x,99,19,gold);
  box(0,103,210,197,'#edaa78');for(let y of [105,189,278]){box(0,y,210,7,cream);for(let x=15;x<210;x+=30){oval(x,y+33,11,19,'#b96659');box(x-11,y+33,22,42,'#b96659');box(x-13,y+28,3,47,cream)}}})
+ art('temple',288,400,()=>{
+  const stone='#dcaa78',bright='#f6d8a7',shade='#ad7754',deep='#805b48';
+  box(10,363,268,37,grad(10,268,[shade,stone,bright,stone,shade]));
+  for(let y of [364,376,389])box(5,y,278,4,bright);
+  box(30,230,228,135,grad(30,228,[shade,stone,bright,stone,shade]));
+  for(let x of [50,94,194,238]){box(x-6,248,12,113,bright);box(x-10,244,20,6,shade);box(x-10,357,20,6,shade)}
+  path('M113 365 V294 Q144 253 175 294 V365 Z',deep);
+  path('M122 365 V300 Q144 273 166 300 V365 Z','#674d42');
+  for(let j=0;j<7;j++){
+   const w=250-j*27,x=(288-w)/2,y=222-j*29,h=29;
+   box(x,y,w,h,grad(x,w,[shade,stone,bright,stone,shade]));
+   box(x-5,y+23,w+10,5,bright);box(x-9,y+20,w+18,3,shade);
+   for(let k=0;k<Math.max(2,8-j);k++){
+    const X=x+(k+.5)*w/Math.max(2,8-j);
+    oval(X,y+12,4.2,6.7,deep);box(X-5,y+17,10,2,bright);
+   }
+   for(let X of [x+4,x+w-4])oval(X,y+2,3,3,bright)
+  }
+  oval(144,28,27,15,grad(117,54,[shade,bright,stone]));box(136,12,16,10,stone);
+  for(let x of [126,144,162]){oval(x,9,4,6,gold);box(x-1,1,2,5,bright)}
+ })
  art('tree',200,310,()=>{box(94,124,14,186,'#774536');for(let i=0;i<170;i++){let a=i*2.4,r=80*rand();oval(100+r*Math.sin(a),105+r*Math.cos(a),19,24,['#33634a',leaf,'#65974e','#95b454'][i%4])}})
  art('banana',175,250,()=>{
  box(84,90,6,160,grad(84,6,['#244e2e','#aac052','#346336']));
@@ -42,6 +63,27 @@ function garden(ctx,people,invalidate=()=>{}){
  art('lamp',58,146,()=>{box(25,48,8,94,brass(25,8));for(let [y,r] of [[138,28],[130,20],[109,10],[79,8],[59,17],[51,28]])oval(29,y,r,6,brass(29-r,r*2));for(let x of [9,29,49]){oval(x,39,5,11,'#ff7815');oval(x,42,3,7,'#fffabd')}})
  art('lotus',65,37,()=>{oval(32,28,32,8,leaf);for(let i=-3;i<=3;i++)oval(32+i*5,16+Math.abs(i)*2,6,15,i%2?pink:'#ffbad2',i*.4)})
  art('pillar',50,470,()=>{box(11,9,28,455,grad(11,28,['#c78f55',cream,'#fffded','#d69a5e']));for(let y of [0,12,28,45,390,410,430,450,460])box(2,y,46,10,brass(2,46));for(let i=0;i<55;i++)bloom(25+14*Math.sin(i*.31),52+i*6,5,i%4?amber:ruby)})
+ // The entrance is a real hinged double door in the same projected courtyard.
+ art('door',190,390,()=>{
+  box(0,0,190,390,grad(0,190,['#613524','#a2673c','#c18b52','#8e4e2e','#50291e']));
+  box(5,5,180,380,'#8c542e');box(9,9,172,372,grad(9,172,['#6c3825','#ad7044','#ac7547','#6c3b25']));
+  for(let j=0;j<17;j++){let x=12+j*10;box(x,11,1,368,j%2?'#f2bd6a25':'#3d1b202a')}
+  const rim=(x,y,w,h)=>{box(x,y,w,h,'#472917');box(x+3,y+3,w-6,h-6,brass(x,w));box(x+6,y+6,w-12,h-12,grad(x,w,['#623b26','#b47a48','#805134']));};
+  rim(15,15,160,201);rim(15,226,160,146);
+  c.strokeStyle='#f0c673';c.lineWidth=1.4;
+  c.stroke(new Path2D('M25 205 V86 Q25 58 48 57 Q76 23 95 28 Q117 23 142 57 Q165 58 165 86 V205 Z'));
+  c.stroke(new Path2D('M26 360 V242 H164 V360 Z'));
+  for(let v of [118,296]){
+   c.save();c.translate(95,v);
+   for(let k=0;k<12;k++){let a=k*TAU/12;oval(27*Math.cos(a),27*Math.sin(a),16,5,'#e5b76b',a)}
+   oval(0,0,14,14,brass(-14,28));oval(0,0,8,8,'#8c4a26');oval(0,0,4,4,'#f6d888');c.restore()
+  }
+  for(let Y of [9,219,381]){box(0,Y,190,3,brass(0,190));for(let X=12;X<185;X+=22){oval(X,Y+2,2,2,'#ffe1a0')}}
+  for(let Y of [28,188,350]){box(0,Y,21,9,brass(0,21));oval(13,Y+4,2,2,'#67421f')}
+  // Ring pull on the meeting stile; the other leaf is mirrored.
+  oval(173,199,9,14,'#60401f');oval(173,199,7,10,brass(165,16));oval(173,204,5,6,'#633621');
+  c.strokeStyle='#ffe29a';c.lineWidth=2.6;c.beginPath();c.ellipse(173,204,5,7,0,0,TAU);c.stroke()
+ })
  art('gate',500,128,()=>{box(5,25,490,14,brass(5,490));for(let j=0;j<3;j++)swag(25+j*150,38,150,55,amber);for(let j=0;j<61;j++)bloom(10+j*8,21,10,j%4?ruby:cream);for(let j=0;j<4;j++)bouquet(25+j*150,24,22)})
  art('fire',132,150,()=>{
  const glow=c.createRadialGradient(65,89,1,65,89,60);glow.addColorStop(0,'#fff89d');glow.addColorStop(.45,'#ffa41eb5');glow.addColorStop(1,'#ff802000');box(0,0,132,150,glow);
@@ -69,6 +111,7 @@ function garden(ctx,people,invalidate=()=>{}){
  function put(id,x,y,z,w,h,angle=null,bias=0){objects.push({id,x,y,z,w,h,angle,bias,near:['edge','petal','lotus','lamp','hedge'].includes(id)})}
  for(let s of [-1,1]){
  for(let i=0;i<15;i++){put('tower',s*13,0,i*4,7,9);put('tree',s*(9+rand()),0,i*3.8,6.8,5+rand()*2.2)}
+ for(let j=0;j<4;j++)put('temple',s*(11.8+(j%2)*2.1),0,14+j*14+(s>0?5:0),5.1+j%2*.6,9.4+j%2*.9)
  for(let i=0;i<46;i++){
  if(!(s<0&&(Math.abs(i-12)<3||Math.abs(i-34)<3)||s>0&&Math.abs(i-23)<3)){
  put('hedge',s*4.5,0,i,1.9,.86);if(i%5===0)put('banana',s*4.7,0,i,2.4,3.7)}
@@ -112,10 +155,10 @@ function garden(ctx,people,invalidate=()=>{}){
   for(let i=0;i<16;i++){let t=i*TAU/16;c.save();c.translate(120,120);c.rotate(t);oval(54,0,37,11,leaf);oval(58,0,30,8,cream);oval(58,0,24,6,pink);oval(73,0,5,4,ruby);c.restore()}
   bloom(120,120,39,ruby);bloom(120,120,23,amber);bloom(120,120,12,cream)
  })
- for(let sign of [-1,1])for(let i=0;i<60;i++){
-  put('edge',sign*1.965,.015,i*.79,.54,.29)
-  if(i%2)put('petal',sign*1.56,.01,i*.79,.27,.14)
- }
+ art('groundFloral',120,76,()=>{
+  for(let j=0;j<7;j++){let x=15+j*15,y=39+7*Math.sin(j*2.2);oval(x,y,17,6,j%2?'#52754a':'#789159',j*.6)}
+  for(let j=0;j<3;j++){let x=27+33*j,y=38+5*Math.sin(j*2);bloom(x,y,15,j===1?cream:ruby);bloom(x+7,y-9,8,j===1?amber:pink)}
+ })
  const light=(x,y,r,colors)=>{let grad=ctx.createRadialGradient(x,y,0,x,y,r);colors.forEach((col,i)=>grad.addColorStop(i/(colors.length-1),col));return grad};
  const shade=light(180,277,380,['#fbefd100','#f1a84800','#662d2325']);
  const road=ctx.createLinearGradient(0,270,0,630);
@@ -127,6 +170,7 @@ function garden(ctx,people,invalidate=()=>{}){
  })
  art('halo',90,90,()=>{let glow=c.createRadialGradient(45,45,0,45,45,45);glow.addColorStop(0,'#fffbddea');glow.addColorStop(.25,'#ffc2477a');glow.addColorStop(1,'#ffa93400');box(0,0,90,90,glow)})
  art('shadow',200,44,()=>{for(let j=0;j<12;j++)oval(100,22,99-j*6,21-j*1.4,'#622c1710')})
+ art('contact',200,48,()=>{for(let j=0;j<13;j++)oval(100,24,98-j*5.5,23-j*1.5,'#39231a0e')})
  const ripples=Array.from({length:120},(_,i)=>[(i%2?-1:1)*(2.22+rand()*1.32),i*.39,rand()])
  const skyPic=new Image();
  skyPic.onload=invalidate;skyPic.src='assets-dawn.webp'
@@ -183,9 +227,77 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  ctx.globalAlpha=1;
  for(let sign of [-1,1])for(let u of [1.37,1.52,1.83,1.95])strip(u*sign,(u+.045)*sign,u===1.52?ruby:gold)
- for(let i=0;i<45;i+=5){let [X,Y,d,K]=point(0,0,i);if(d<1||Y>900||Math.abs(X-180)>180+K*1.8)continue;ctx.save();ctx.translate(X,Y);ctx.transform(B*K,-A*K*y/d,-A*K,-B*K*y/d,0,0);ctx.globalAlpha=S(1.1,2.2,d);ctx.drawImage(i%10?bank.rosette:bank.rangoli,-1.3,-1.3,2.6,2.6);ctx.restore()}
+ // Draw all decorations as coplanar world-space decals. Every vertex is
+ // projected on the road (Y=0), rather than scaling a flat screen-space sprite.
+ // Adaptive subdivisions make near-camera foreshortening perspective-correct.
+ function floorDecal(texture,wx,wz,width,length){
+  const center=point(wx,.004,wz),d=center[2],K=center[3],r=Math.hypot(width,length)*.5;
+  if(d+r<.8||d-r>42)return;
+  // Cull the whole footprint once even its far edge is below the viewport.
+  if(d+r<F*(y-.004)/(D*(640-horizon)))return;
+  const x0=wx-width/2,z0=wz+length/2;
+  const corner=(u,v)=>point(x0+u*width,.004,z0-v*length);
+  const corners=[corner(0,0),corner(1,0),corner(1,1),corner(0,1)];
+  const out=p=>p.every(v=>v[2]>.5)&&
+   (p.every(v=>v[0]<-2)||p.every(v=>v[0]>362)||p.every(v=>v[1]<-2)||p.every(v=>v[1]>642));
+  if(out(corners))return;
+  let tex=texture;
+  while(tex.small&&tex.width>Math.max(20,K*width)*3)tex=tex.small;
+  const large=width>1,rows=large?(d<7?7:d<12?4:2):(d<5?2:1),cols=large?(d<7?4:d<12?2:1):1;
+  const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>corner(i/cols,j/rows)));
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const p=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]];
+   // Geometry at the near clipping plane is already well below the visible
+   // road. Discard these tiles before any unbounded coordinates are drawn.
+   if(p.some(v=>v[2]<.55)||out(p))continue;
+   const u0=i/cols*tex.width,u1=(i+1)/cols*tex.width,v0=j/rows*tex.height,v1=(j+1)/rows*tex.height;
+   textureTriangle(tex,[[u0,v0],[u1,v0],[u0,v1]],[p[0],p[1],p[3]]);
+   textureTriangle(tex,[[u1,v0],[u1,v1],[u0,v1]],[p[1],p[2],p[3]]);
+  }
+ }
+ for(let i=0;i<45;i+=5){
+  const [,cy,depth]=point(0,0,i);
+  if(depth<=0||cy>=630)continue;
+  ctx.globalAlpha=1-S(510,630,cy);
+  floorDecal(i%10?bank.rosette:bank.rangoli,0,i,1.63,1.63);
+  ctx.globalAlpha=1;
+ }
+ for(let side of [-1,1])for(let i=0;i<60;i++){
+  const Z=i*.79;if(Z<z-8||Z>z+19)continue;
+  floorDecal(bank.groundFloral,side*1.7,Z,.46,.36);
+  if(i%2)floorDecal(bank.petal,side*1.28,Z+.27,.17,.13);
+ }
  for(let [u,v] of dots){if(v<z-3||v>z+17)continue;let [X,Y,d,K]=point(u,0,v);if(d>1&&d<16&&X>-4&&X<364&&Y<640){ctx.fillStyle=Math.floor(v*10)%3?ruby:amber;ctx.fillRect(X,Y,K*.045,K*.022)}}
  const queue=[];
+ // Project each hinged panel to two textured triangles. This retains the gate's
+ // perspective while the leaves swing away into the courtyard as the tour begins.
+ function textureTriangle(image,uv,xy){
+  const [u0,v0]=uv[0],[u1,v1]=uv[1],[u2,v2]=uv[2];
+  const [x0,y0]=xy[0],[x1,y1]=xy[1],[x2,y2]=xy[2];
+  const det=(u1-u0)*(v2-v0)-(u2-u0)*(v1-v0);
+  if(!det)return;
+  const a=((x1-x0)*(v2-v0)-(x2-x0)*(v1-v0))/det,
+   b=((y1-y0)*(v2-v0)-(y2-y0)*(v1-v0))/det,
+   c=((x2-x0)*(u1-u0)-(x1-x0)*(u2-u0))/det,
+   d=((y2-y0)*(u1-u0)-(y1-y0)*(u2-u0))/det;
+  ctx.save();ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineTo(x2,y2);ctx.closePath();ctx.clip();
+  ctx.transform(a,b,c,d,x0-a*u0-c*v0,y0-b*u0-d*v0);ctx.drawImage(image,0,0);ctx.restore();
+ }
+ function paintDoor(q){
+  const tex=bank.door,w=tex.width,h=tex.height;
+  const p=q.points;
+  textureTriangle(tex,[[0,0],[w,0],[0,h]],[p[0],p[1],p[3]]);
+  textureTriangle(tex,[[w,0],[w,h],[0,h]],[p[1],p[2],p[3]])
+ }
+ if(t<2.75){
+  const angle=(Math.PI/2+.07)*S(.03,1.83,t);
+  for(const side of [-1,1]){
+   const hinge=side*1.905,tip=hinge-side*1.893*Math.cos(angle),back=1.06+1.893*Math.sin(angle);
+   const points=[point(hinge,3.82,1.06),point(tip,3.82,back),point(tip,.035,back),point(hinge,.035,1.06)];
+   if(points.every(p=>p[2]>.25))queue.push({door:true,d:points.reduce((d,p)=>d+p[2],0)/4+.06,points});
+  }
+ }
+
  for(let o of objects){
  const u=o.x-x,v=o.y-y,r=o.z-z,q=u*A+r*B,d=q*D+v*C;
  if((o.near&&d>17)||d<.36)continue;
@@ -195,18 +307,34 @@ function garden(ctx,people,invalidate=()=>{}){
  const h=K*o.h,w=K*o.w*(o.angle===null?1:Math.max(.13,Math.cos(o.angle+a)-(X-180)/F*Math.sin(o.angle+a)));
  if(Y<0||Y-h>645)continue;
  if(o.id==='tower'&&skyPic.naturalWidth)continue;
- queue.push({d:d+o.bias,X,Y,w,h,im,id:o.id,fade:o.near?1-S(13,17,d):1})
+ const sway=['tree','banana','hedge'].includes(o.id)?(.011+.006*(o.id==='banana'))*Math.sin(t*2.1+o.z*.72+o.x*.6):0;
+ queue.push({d:d+o.bias,X,Y,w,h,im,id:o.id,sway,fade:o.near?1-S(13,17,d):1})
  }
  for(let sign of [-1,1])for(let i=0;i<4;i++)for(let n=0;n<32;n++){
- let r=n/32,[X,Y,d,K]=point(sign*2.16,(i?5.71:4.71+r)-4.6*r*(1-r),gates[i]+(gates[i+1]-gates[i])*r);
+ let r=n/32,[X,Y,d,K]=point(sign*2.16+Math.sin(t*2.2+n*.17+i)*.026*Math.sin(Math.PI*r),(i?5.71:4.71+r)-4.6*r*(1-r),gates[i]+(gates[i+1]-gates[i])*r);
  if(d>.5&&d<25&&X>-15&&X<375&&Y>-85&&Y<640)queue.push({d,X,Y,K,n})}
  queue.sort((a,b)=>b.d-a.d);
- for(let q of queue){let {X,Y,w,h,im,K,n,id}=q;
+ for(let q of queue){if(q.door){paintDoor(q);continue}let {X,Y,w,h,im,K,n,id}=q;
  if(!im){ctx.fillStyle='#fff7bd';ctx.beginPath();ctx.arc(X,Y,K*.038,0,TAU);ctx.fill();if(n%4===1){ctx.fillStyle=tones[(n>>2)%4];ctx.beginPath();ctx.moveTo(X-K*.13,Y);ctx.lineTo(X+K*.13,Y);ctx.lineTo(X,Y+.36*K);ctx.fill()}continue}
+ if(id==='temple'&&h>36){
+  ctx.save();ctx.translate(X,Y-h*.97);ctx.scale(h/100,h/100);
+  ctx.fillStyle='#965c2c';ctx.fillRect(-.42,-11,.84,13);
+  const wave=1.9*Math.sin(5*t+X*.01);
+  ctx.beginPath();ctx.moveTo(0,-11);ctx.bezierCurveTo(5,-13+wave,7,-8+wave,14,-10+wave);ctx.lineTo(0,-5);ctx.fillStyle='#b53c26';ctx.fill();
+  ctx.restore();
+ }
  if(q.fade<1)ctx.globalAlpha=q.fade;
  if(['lamp','urn','tree','pillar','hedge','edge'].includes(id)||String(id).startsWith('base'))ctx.drawImage(bank.shadow,X-w*.87,Y-w*.106,w*1.55,w*.22);
+ if(typeof id==='number'){
+  // The portrait footing and its shadow share the same projected world anchor.
+  // A broad ambient shadow plus a darker, narrower contact shadow grounds seated
+  // and standing figures without touching the portrait artwork.
+  const seated=id===1||id===2,sw=w*(seated?1.04:.91),sh=Math.max(2,sw*(seated?.10:.115));
+  ctx.drawImage(bank.shadow,X-sw*.65,Y-sh*.48,sw*1.3,sh*1.5);
+  ctx.drawImage(bank.contact,X-sw*.46,Y-sh*.32,sw*.92,sh*.73);
+ }
  if(id==='lamp'&&h>23)ctx.drawImage(bank.halo,X-w*.74,Y-h-w*.55,1.48*w,1.48*w);
- let pic=im;while(pic.small&&pic.height>h*Math.max(4,ctx.canvas.width/180))pic=pic.small;ctx.drawImage(pic,X-w/2,Y-h,w,h);if(q.fade<1)ctx.globalAlpha=1
+ let pic=im;while(pic.small&&pic.height>h*Math.max(4,ctx.canvas.width/180))pic=pic.small;if(q.sway){ctx.save();ctx.translate(X,Y);ctx.rotate(q.sway);ctx.drawImage(pic,-w/2,-h,w,h);ctx.restore()}else ctx.drawImage(pic,X-w/2,Y-h,w,h);if(q.fade<1)ctx.globalAlpha=1
  }
  ctx.fillStyle=shade;ctx.fillRect(0,0,360,640);
  }
