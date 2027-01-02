@@ -80,7 +80,7 @@ function mountWalkthrough(s){
  }
  if((n>=550)!==(hint.textContent==='Scroll for details'))hint.textContent=n>=550?'Scroll for details':'Scroll to explore';
  hint.classList.toggle('subtle',n>70);
- const entranceVisible=n<4&&!playing;entry.hidden=!entranceVisible;entry.tabIndex=entranceVisible?0:-1;
+ const entranceVisible=n<4&&!playing&&opening===null;entry.hidden=!entranceVisible;entry.tabIndex=entranceVisible?0:-1;
  }
  function request(){if(!raf&&!destroyed)raf=requestAnimationFrame(tick)}
 
@@ -95,11 +95,17 @@ function mountWalkthrough(s){
   playing=false;play.setAttribute('aria-pressed','false');play.querySelector('.tour-label').textContent='Play tour';
   if(sync)invite.scrollTo({top:origin+span*position/575,behavior:'instant'});
  }
+ let opening=null;
  function tick(now){
   raf=0;if(destroyed||!visible)return;
   let delta=now-lastTick;lastTick=now;
-  if(playing){
-   let dt=prev?Math.min(500,now-prev):0;prev=now;
+  if(opening!==null){
+   const u=Math.min(1,(now-opening)/1950);
+   position=target=2.84*24*u*u*(3-2*u);
+   invite.scrollTop=origin+span*position/575;
+   if(u===1)opening=null;
+  }else if(playing){
+   let dt=prev?Math.min(85,now-prev):0;prev=now;
    position=target=Math.min(575,position+dt*575/24000);
   }else{
    target=Math.max(0,Math.min(575,(invite.scrollTop-origin)*575/span));
@@ -109,17 +115,17 @@ function mountWalkthrough(s){
   if(lastFrame!==position){
    if(delta>26&&delta<200)slow++;else slow=Math.max(0,slow-0.4);
    if(slow>=9&&motion>2){motion-=.25;slow=0}
-   const moving=playing||position!==target;
+   const moving=opening!==null||playing||position!==target;
    if(!quality||moving)resolution(moving?motion:full);
    clearTimeout(settle);
    paint(position);lastFrame=position;
   }
   if(playing&&position>=575)stop();
-  if(playing||target!==position)request();
+  if(opening!==null||playing||target!==position)request();
   else if(quality!==full){clearTimeout(settle);settle=setTimeout(sharpen,85)}
  }
  play.onclick=()=>{if(playing)return stop();startScroll=invite.scrollTop;playing=true;prev=0;if(position>=574||position<0)position=0;play.setAttribute('aria-pressed','true');play.querySelector('.tour-label').textContent='Pause';entry.hidden=true;request()};
- const interrupt=e=>{if(playing&&!play.contains(e.target)&&!e.target.closest?.('.corner-actions'))stop()};
+ const interrupt=e=>{opening=null;if(playing&&!play.contains(e.target)&&!e.target.closest?.('.corner-actions'))stop()};
  const hide=()=>{if(document.hidden)stop()};document.addEventListener("visibilitychange",hide);
  const actions=['pointerdown','wheel','keydown','touchmove'];
  actions.forEach(k=>addEventListener(k,interrupt,{passive:true}));
@@ -151,7 +157,7 @@ function mountWalkthrough(s){
   glide=requestAnimationFrame(coast)
  },{passive:true});
  invite.addEventListener('pointerdown',halt,{passive:true,signal:touchScope.signal});
- entry.onclick=()=>{entry.hidden=true;goTo(2.85)};
+ entry.onclick=()=>{halt();entry.hidden=true;opening=performance.now();request()};
  root.querySelector('.walk-details').onclick=e=>{e.preventDefault();stop(false);schedule.scrollIntoView({block:'start',behavior:'instant'})};
  for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
  let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);corners?.classList.toggle('outside-tour',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();
