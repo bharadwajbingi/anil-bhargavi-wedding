@@ -62,12 +62,10 @@ function mountWalkthrough(s){
  const draw=garden(ctx,portraits,()=>{lastFrame=-1;request()});
  function paint(n){
  let seconds=n/FPS;
- // Ease over the ceremony, retaining the source path and each stop.
- for(const mid of stops.slice(1)){
-  const u=(seconds-mid)/2.12;
-  if(Math.abs(u)<1){seconds-=.35*Math.sin(Math.PI*u)*(1-u*u);break}
- }
- draw(seconds);flock.style.top=(10-4*Math.max(0,Math.min(1,(seconds-20)/4)))+'%';const displayed=n;
+ // Birds and drifting petals belong inside the courtyard only.
+ const inside=Math.max(0,Math.min(1,(seconds-2.62)/.20));
+ breeze.style.opacity=flock.style.opacity=String(inside);
+ draw(seconds);flock.style.top='10%';const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
  if(ch!==lastChapter){lastChapter=ch;info.innerHTML=ch<0?'':cards[ch];info.classList.toggle('empty',ch<0);info.classList.toggle('intro',ch===0);info.classList.toggle('final',ch===4);}
@@ -106,7 +104,7 @@ function mountWalkthrough(s){
   }else{
    target=Math.max(0,Math.min(575,(invite.scrollTop-origin)*575/span));
    if(position<0||Math.abs(target-position)<.035)position=target;
-   else position+=(target-position)*(1-Math.exp(-Math.min(64,delta)/52));
+   else position+=(target-position)*(1-Math.exp(-Math.min(50,delta)/84));
   }
   if(lastFrame!==position){
    if(delta>26&&delta<200)slow++;else slow=Math.max(0,slow-0.4);
@@ -144,7 +142,7 @@ function mountWalkthrough(s){
  pin.addEventListener('touchcancel',halt,{passive:true});
  pin.addEventListener('touchend',e=>{
   if(finger===null||e.timeStamp-lastMove>80)return halt();
-  finger=null;velocity=Math.min(2,Math.max(-2,velocity));let last=performance.now();
+  finger=null;velocity=Math.min(1.65,Math.max(-1.65,velocity));let last=performance.now();
   function coast(now){
    const dt=Math.min(36,Math.max(0,now-last));last=now;
    invite.scrollTop+=velocity*dt;velocity*=Math.exp(-dt/145);
@@ -153,7 +151,7 @@ function mountWalkthrough(s){
   glide=requestAnimationFrame(coast)
  },{passive:true});
  invite.addEventListener('pointerdown',halt,{passive:true,signal:touchScope.signal});
- entry.onclick=()=>{entry.hidden=true;goTo(2.4)};
+ entry.onclick=()=>{entry.hidden=true;goTo(2.85)};
  root.querySelector('.walk-details').onclick=e=>{e.preventDefault();stop(false);schedule.scrollIntoView({block:'start',behavior:'instant'})};
  for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
  let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);corners?.classList.toggle('outside-tour',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();

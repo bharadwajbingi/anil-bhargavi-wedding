@@ -158,3 +158,4 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 @keyframes flycross{0%{transform:translate3d(-8%,0,0)}27%{transform:translate3d(29%,-12px,0)}60%{transform:translate3d(73%,9px,0)}100%{transform:translate3d(128%,-14px,0)}}
 .sky-flight:has(+.rest) *, .sky-flight:has(+.rest) span:before,.sky-flight:has(+.rest) span:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.sky-flight{display:none}}
+.sky-flight,.rose-drift{opacity:0}

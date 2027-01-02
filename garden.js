@@ -27,37 +27,6 @@ function garden(ctx,people,invalidate=()=>{}){
  box(x+w/2-1,y+h,2,16,gold);oval(x+w/2,y+h+16,5,7,gold);oval(x+w/2,y+h+21,8,2,amber)
  }
  // Carved ivory gateway and a recessed wall behind the door frame.
- art('horizonTower',320,500,()=>{
-  const lit='#ffdda0',dark='#795049',rose='#ba7353',cool='#708087';
-  for(let j=0;j<10;j++){
-   const y=66+j*42,w=122+19*j,x=160-w/2;
-   box(x,y,w,44,grad(x,w,[rose,lit,'#d38e68','#eca978',dark]));
-   box(x,y+4,w,4,dark);
-   const n=3+Math.floor(j*.5);
-   for(let k=-n;k<=n;k++){
-    const a=160+k*w/(2*n+1);
-    box(a-7,y+15,14,23,k%2?cool:dark);
-    oval(a,y+15,7,7,k%2?cool:dark);
-    oval(a,y+18,3.4,4,lit);
-    oval(a,y+27,4.5,6,'#d8a278');
-    box(a-8,y+33,16,3,lit);
-    box(a-9,y+12,2,20,lit)
-   }
-   for(const a of [x+4,160,x+w-4]){
-    box(a-12,y+14,24,22,rose);oval(a,y+13,12,11,lit);oval(a,y+14,9,8,dark);
-    box(a-7,y+14,14,19,dark);oval(a,y+22,4,9,'#d29a6c');oval(a,y+15,3,4,lit)
-   }
-   box(x-7,y+36,w+14,7,dark);box(x-9,y+35,w+18,3,lit);box(x-5,y+40,w+10,2,'#eca479')
-  }
-  box(86,57,148,10,dark);box(83,55,154,5,lit);
-  box(98,29,124,26,grad(98,124,[rose,lit,rose,dark]));
-  for(let i=-4;i<=4;i++){
-   const x=160+16*i;
-   oval(x,42,9,15,i%2?cool:rose);oval(x,44,5,10,dark);box(x-6,28,12,3,lit);
-   box(x-1,5,2,23,dark);oval(x,17,4,7,'#b77131');oval(x-1,16,2,4,lit);oval(x,6,2,3,gold)
-  }
-  const haze=c.createLinearGradient(0,350,0,500);haze.addColorStop(0,'#fff');haze.addColorStop(1,'#fff0');c.globalCompositeOperation='destination-in';box(0,0,320,500,haze);c.globalCompositeOperation='source-over';
- })
  art('front',800,560,()=>{
   for(let x of [0,590]){
    box(x,112,210,448,grad(x,210,['#c58a56','#ffefc6','#f2ce95','#b77645']));
@@ -147,12 +116,12 @@ function garden(ctx,people,invalidate=()=>{}){
  art('rangoli',250,250,()=>{for(let j=0;j<3;j++)for(let i=0;i<24;i++){let a=i*TAU/24+j*.13,r=85-j*28;oval(125+r*Math.cos(a),125+r*Math.sin(a),33,11,[ruby,amber,pink][j],a);oval(125+(r+19)*Math.cos(a),125+(r+19)*Math.sin(a),4,4,cream)}bloom(125,125,22,cream)})
  function put(id,x,y,z,w,h,angle=null,bias=0){objects.push({id,x,y,z,w,h,angle,bias,near:['edge','petal','lotus','lamp','hedge'].includes(id)})}
  for(let s of [-1,1]){
- for(let i=0;i<15;i++){put('tree',s*(9+rand()),0,i*3.8,6.8,5+rand()*2.2)}
+
 
  for(let i=0;i<46;i++){
  if(!(s<0&&(Math.abs(i-12)<3||Math.abs(i-34)<3)||s>0&&Math.abs(i-23)<3)){
- put('hedge',s*4.5,0,i,1.9,.86);if(i%5===0)put('banana',s*4.7,0,i,2.4,3.7)}
- put('lotus',s*(2.35+rand()*1.1),0,i,.46,.24);if(i%2===0)put('lamp',s*1.8,0,i+.3,.29,.76);
+ put('hedge',s*4.5,0,i,1.9,.86);}
+ put('lotus',s*(2.35+rand()*1.1),0,i,.40,.21);if(i%2===0)put('lamp',s*1.8,0,i+.3,.29,.76);
  }}
  put('front',0,0,1.085,8,5.6,0,-.04);
  const gates=[1,5.24,15.87,26.5,37.13];
@@ -164,7 +133,7 @@ function garden(ctx,people,invalidate=()=>{}){
  at('cloth'+k,0,.42,1.23,4.2,k===0?3.94:H);
  if(k)at('top'+k,0,H-.34,k===3?-.77:-.25,4.8,1.9); if(k===3)at('top3',0,H-.35,1.12,4.45,1.9);
  for(let s of [-1,1]){
- at('banana',s*2.56,0,1.25,2.05,3.35,true);
+ at('banana',s*2.43,0,1.25,1.24,2.5,true);
  if(k)at('pillar',s*1.83,.42,k===3?-.77:.14,.35,H,true);
  if(k===3)at('pillar',s*1.83,.42,.99,.35,H,true);
  at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true);
@@ -210,20 +179,7 @@ function garden(ctx,people,invalidate=()=>{}){
  art('contact',200,48,()=>{for(let j=0;j<13;j++)oval(100,24,98-j*5.5,23-j*1.5,'#39231a0e')})
  const ripples=Array.from({length:120},(_,i)=>[(i%2?-1:1)*(2.22+rand()*1.32),i*.39,rand()])
  const skyPic=new Image();
- let cleanSky;
- skyPic.onload=()=>{
-  const sky=document.createElement('canvas');sky.width=skyPic.naturalWidth;sky.height=skyPic.naturalHeight;
-  const pen=sky.getContext('2d');pen.drawImage(skyPic,0,0);
-  // Replace the printed flocks with nearby cloud texture, feathered at the edges.
-  for(const [x,y,w,h,dx] of [[393,372,166,94,170],[1351,174,198,136,-204],[1733,550,136,74,-140]]){
-   const patch=document.createElement('canvas');patch.width=w;patch.height=h;
-   const brush=patch.getContext('2d');brush.drawImage(skyPic,x+dx-w/2,y-h/2,w,h,0,0,w,h);
-   brush.globalCompositeOperation='destination-in';brush.scale(w,h);
-   const mask=brush.createRadialGradient(.5,.5,.34,.5,.5,.5);mask.addColorStop(0,'black');mask.addColorStop(1,'transparent');brush.fillStyle=mask;brush.fillRect(0,0,1,1);
-   pen.drawImage(patch,x-w/2,y-h/2)
-  }
-  cleanSky=sky;invalidate()
- };skyPic.src='assets-dawn.webp'
+ skyPic.onload=invalidate;skyPic.src='assets-rajagopuram.webp'
  const details=new Image();
  details.onload=()=>{
   for(const [name,left,top,width,height] of crops){
@@ -244,40 +200,47 @@ function garden(ctx,people,invalidate=()=>{}){
   invalidate()
  }
  details.src='assets-botanicals.webp'
- const crops=[['tree',14,0,703,631],['lamp',844,0,250,634],['hedge',0,827,745,343],['urn',748,635,506,619]];
+ const crops=[['lamp',844,0,250,634],['hedge',0,827,745,343],['urn',748,635,506,619]];
+ // Hermite dolly track. Keep moving gently during each ceremony and
+ // ease the pan independently of the distance to the next stage.
+ const rail=[
+  [0,-4.85,.64],[2.6,1.07,3.45],[4.55,6.03,.46],[5.8,6.48,.39],
+  [9.37,17.05,.51],[10.7,17.58,.42],[14.08,28.07,.49],
+  [15.45,28.57,.43],[19.4,36.36,.51],[24,37.32,0]
+ ];
+ function distance(t){
+  let j=1;while(j<rail.length-1&&rail[j][0]<t)j++;
+  const [a,p,v]=rail[j-1],[b,q,w]=rail[j],h=b-a,u=Math.min(1,Math.max(0,(t-a)/h));
+  return p+(q-p)*u*u*(3-2*u)+h*u*(1-u)*((1-u)*v-u*w)
+ }
  return function draw(t){
- const z=-4.85+1.016*t+5.56*S(.68,4.42,t)+6.44*S(6.05,9.17,t)+6.35*S(10.81,13.85,t)+4.86*S(15.36,19.48,t)-5.75*S(18.9,24.1,t),
- l=S(2.27,4.51,t)-S(6.04,7.94,t),b=S(7.6,9.46,t)-S(10.85,12.54,t),g=S(12.23,14.15,t)-S(15.52,17.54,t),s=l+b+g,
- x=.277*(b-l-g),y=2.74-.51*S(.3,3.41,t)-.33*s+.15*Math.sin(1.19*t)-.29*S(19,24,t),
- a=l*Math.atan2(-4.65-x,12-z)+b*Math.atan2(4.65-x,23-z)+g*Math.atan2(-4.65-x,34-z),
- focus=(1-s)*Math.max(6,Math.min(13,45-z))+l*Math.hypot(4.38,12-z)+b*Math.hypot(4.38,23-z)+g*Math.hypot(4.38,34-z),
- pitch=Math.atan((1.78-.10*s+.175*S(17,20,t)-y)/focus-.042+.05*S(18,22,t)),
- F=360*(1.14+.085*S(19.5,23.8,t)),A=Math.sin(a),B=Math.cos(a),C=Math.sin(pitch),D=Math.cos(pitch);
+ const z=distance(t),
+ l=S(2.12,4.6,t)-S(5.75,8.37,t),b=S(7.32,9.58,t)-S(10.65,13.06,t),g=S(12.05,14.22,t)-S(15.4,18.48,t),s=l+b+g,
+ x=.59*(b-l-g),y=2.74-.49*S(.3,3.9,t)-.34*s-.29*S(17,23,t),
+ a=-.614*l+.607*b-.609*g,
+ pitch=-.115+.039*S(.1,3.75,t)+.004*s+.108*S(16.6,22.8,t),
+ F=360*(1.14+.023*s+.062*S(18.5,23.8,t)),A=Math.sin(a),B=Math.cos(a),C=Math.sin(pitch),D=Math.cos(pitch);
  function point(X,Y,Z){let u=X-x,v=Y-y,w=Z-z,q=u*A+w*B,d=q*D+v*C,k=F/Math.max(.05,d);return [180+k*(u*B-w*A),320-k*(v*D-q*C),d,k]}
  
  const offset=((-120-236*a-t*.55)%600+600)%600-600;
  const sy=320+F*C/D-330;
+ const horizon=320+F*C/D;
  if(skyPic.naturalWidth){
-  const width=Math.max(620,350*skyPic.naturalWidth/skyPic.naturalHeight);
-  const left=(360-width)*(.5+.37*A)+Math.sin(t*.13)*5;
-  ctx.drawImage(cleanSky||skyPic,left,sy-19,width,350);
-  // The existing distant gopuram stays on the horizon, behind the final canopy.
-  const reveal=S(15.5,21.5,t);
-  if(reveal>0){
-   const cx=left+width*1301/1983-33*reveal,base=sy-19+350*751/793;
-   const height=48+202*reveal,w=height*.64;
-   ctx.globalAlpha=.88*reveal;
-   ctx.drawImage(bank.horizonTower,cx-w/2,base-height,w,height);
-   ctx.globalAlpha=1;
-  }
+  const approach=S(15.6,23.4,t),height=331+14*approach;
+  const width=height*skyPic.naturalWidth/skyPic.naturalHeight;
+  const towerX=435-255*S(12.4,18.65,t)-149*A-x*2.8;
+  const left=Math.max(360-width,Math.min(0,towerX-width*.635));
+  ctx.drawImage(skyPic,left,0,width,height);
  }else{
  ctx.drawImage(bank.sky,offset,sy,600,330);if(offset<-240)ctx.drawImage(bank.sky,offset+600,sy,600,330);}
- 
- const horizon=320+F*C/D;ctx.fillStyle='#96b665';ctx.fillRect(0,horizon,360,640-horizon);
+ const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
+ plaza.addColorStop(0,'#e2b581');plaza.addColorStop(.48,'#f4d7a4');plaza.addColorStop(1,'#c99667');
+ ctx.fillStyle=plaza;ctx.fillRect(0,skyPic.naturalWidth?330+14*S(15.6,23.4,t):horizon-1,360,640-horizon);
  function strip(u,v,f){
  let pts=[[u,-10],[v,-10],[v,80],[u,80]],prev=pts[3],depth=p=>A*(p[0]-x)+B*(p[1]-z)-.1;
  ctx.beginPath();for(let p of pts){let d=depth(p),e=depth(prev);if((d>0)!=(e>0)){let r=e/(e-d),q=point(prev[0]+r*(p[0]-prev[0]),0,prev[1]+r*(p[1]-prev[1]));ctx.lineTo(q[0],q[1])}if(d>0){let q=point(p[0],0,p[1]);ctx.lineTo(q[0],q[1])}prev=p}
  ctx.fillStyle=f;ctx.fill()}
+ ctx.save();ctx.beginPath();ctx.rect(0,horizon+14,360,640);ctx.clip();
  strip(-3.85,3.85,water);strip(-2,2,road);
  for(let [u,v,r] of ripples){
   if(v<z-4||v>z+16)continue;
@@ -328,6 +291,7 @@ function garden(ctx,people,invalidate=()=>{}){
   if(i%2)floorDecal(bank.petal,side*1.28,Z+.27,.17,.13);
  }
  for(let [u,v] of dots){if(v<z-3||v>z+17)continue;let [X,Y,d,K]=point(u,0,v);if(d>1&&d<16&&X>-4&&X<364&&Y<640){ctx.fillStyle=Math.floor(v*10)%3?ruby:amber;ctx.fillRect(X,Y,K*.045,K*.022)}}
+ ctx.restore();
  const queue=[];
  // Project each hinged panel to two textured triangles. This retains the gate's
  // perspective while the leaves swing away into the courtyard as the tour begins.
