@@ -166,8 +166,8 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .nav-names{font:italic 500 clamp(1.33rem,6.7vw,1.85rem)/1 var(--serif);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .heart-knot{width:clamp(20px,5.6vw,25px);height:auto}
 .ab-seal{position:absolute;right:max(10px,env(safe-area-inset-right));width:45px;height:45px;top:7px}
-.invitation-nav+#event-details,.tour-page .schedule-list article{scroll-margin-top:calc(61px + env(safe-area-inset-top))}
-.invitation-nav+#event-details{padding-top:34px}
+.tour-page #event-details,.tour-page .schedule-list article{scroll-margin-top:calc(12px + env(safe-area-inset-top))}
+.tour-page #event-details{padding-top:calc(42px + env(safe-area-inset-top))}
 
 .tour-page #invite{touch-action:pinch-zoom;overscroll-behavior:none}
 .tour-flower{position:fixed;z-index:10;left:max(9px,env(safe-area-inset-left));top:max(8px,calc(env(safe-area-inset-top) + 5px));display:grid;place-items:center;border:0;width:44px;height:44px;background:none;padding:0;border-radius:50%}
@@ -200,4 +200,12 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .swipe-demo svg{width:100%;height:100%}
 @keyframes coach-appear{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes coach-swipe{0%,100%{transform:translateY(4px)}55%,75%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.swipe-coach,.swipe-demo{animation:none}}
+
+/* A clear, repeatable entry guide. The visitor can swipe, scroll or tap it. */
+.swipe-coach{pointer-events:auto;cursor:pointer;z-index:11;bottom:clamp(166px,29dvh,265px);gap:9px;padding:9px 15px 9px 11px;background:#fff9ee;border:1px solid #c29860;border-radius:30px;color:#713b29;font:650 13px/1.15 system-ui,sans-serif;box-shadow:0 4px 16px #602d2630;animation:coach-appear .3s ease-out both;touch-action:manipulation}
+.swipe-coach:focus-visible{outline:2px solid #953642;outline-offset:3px}
+.swipe-demo{animation:coach-swipe 1.2s ease-in-out infinite}
+@media(max-height:560px){.swipe-coach{bottom:clamp(105px,30dvh,170px);font-size:12px;padding:7px 10px}}
+.camera-moving.camera-lean .rose-drift i,.camera-moving.camera-lean .rose-drift i::before,.camera-moving.camera-lean .sky-flight div,.camera-moving.camera-lean .sky-flight span::before,.camera-moving.camera-lean .sky-flight span::after,.tour-suspended .rose-drift i,.tour-suspended .rose-drift i::before,.tour-suspended .sky-flight div,.tour-suspended .sky-flight span::before,.tour-suspended .sky-flight span::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.swipe-coach,.swipe-demo{animation:none}}
