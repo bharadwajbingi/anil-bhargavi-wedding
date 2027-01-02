@@ -50,7 +50,7 @@ async function softStart(manual=false){
  }finally{starting=false}
 }
 function firstGesture(e){
- if(musicChosen||music.contains(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(musicChosen||e.target.closest?.('#screen-mode')||music.contains(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.type==='keydown'&&!['ArrowDown','PageDown','Enter',' '].includes(e.key))return;
  softStart()
 }
@@ -60,3 +60,23 @@ sound.addEventListener('pause',()=>{cancelAnimationFrame(fadeId);updateMusic()})
 music.onclick=()=>{musicChosen=true;if(sound.paused)softStart(true);else sound.pause()};
 invite.addEventListener('click',e=>{let t=e.target.closest('[data-view],[data-full]');if(t){let url=t.dataset.full||t.src;if(url){document.querySelector('#large').src=url;document.querySelector('#large').alt=t.alt||'Wedding illustration';viewer.showModal()}}});invite.addEventListener('keydown',e=>{if(e.target.matches('[data-view]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});document.querySelector('#viewer-close').onclick=()=>viewer.close();
 render();setInterval(updateCountdown,30000);
+// Only ask for fullscreen from a deliberate tap. Browser exit gestures remain available.
+const screenToggle=document.querySelector('#screen-mode');
+const page=document.documentElement;
+if(page.requestFullscreen&&document.fullscreenEnabled){
+ screenToggle.hidden=false;
+ function syncScreen(){
+  const active=!!document.fullscreenElement;
+  screenToggle.setAttribute('aria-pressed',String(active));
+  screenToggle.title=active?'Exit fullscreen':'Enter fullscreen';
+  screenToggle.setAttribute('aria-label',screenToggle.title)
+ }
+ document.addEventListener('fullscreenchange',syncScreen);
+ screenToggle.onclick=async()=>{
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await page.requestFullscreen()
+  }catch{syncScreen();const note=document.createElement('div');note.className='screen-note';note.setAttribute('role','status');note.textContent='Fullscreen is unavailable in this browser';document.body.append(note);setTimeout(()=>note.remove(),3200)}
+ };
+ syncScreen()
+}

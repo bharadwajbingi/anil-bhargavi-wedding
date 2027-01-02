@@ -43,7 +43,7 @@ function mountWalkthrough(s){
  const nav=document.createElement('nav');
  nav.className='invitation-nav';nav.setAttribute('aria-label','Invitation navigation');
  nav.innerHTML=`<button class="reopen" type="button" aria-label="Reopen invitation" title="Reopen invitation">
- <span class="home-flower" aria-hidden="true">${flowerIcon()}</span>
+
  <span class="nav-names">${esc(short(s.groomName))}
  <svg class="vows" viewBox="0 0 52 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65">
  <circle cx="18" cy="23" r="13"/><circle cx="34" cy="23" r="13"/>
@@ -54,6 +54,10 @@ function mountWalkthrough(s){
  if(!ctx){root.replaceWith(old);return;}
  document.documentElement.classList.add('tour-page');
  const pin=root.querySelector('.walk-pin'),corners=document.querySelector('.corner-actions');
+ const flower=document.createElement('button');
+ flower.type='button';flower.className='tour-flower';flower.title='Reopen invitation';
+ flower.setAttribute('aria-label','Reopen invitation from the beginning');
+ flower.append(progress);document.body.append(flower);
  let quality=0,full=3,motion=2.5;
  function resolution(scale){
   if(quality===scale)return;
@@ -158,7 +162,8 @@ function mountWalkthrough(s){
   flight=null;if(position>=stops[last])position=target=0;
   playback(true);entry.hidden=true;request()
  };
- nav.querySelector('.reopen').onclick=()=>{
+ flower.onclick=nav.querySelector('.reopen').onclick=()=>{
+  stopCoast();
   playback(false);flight=null;position=target=0;lastFrame=-1;
   invite.scrollTo({top:0,behavior:'instant'});
   root.tabIndex=-1;root.focus({preventScroll:true});travel(1)
@@ -173,6 +178,45 @@ function mountWalkthrough(s){
   e.preventDefault();playback(false);flight=null;position=target=0;
   invite.scrollTo({top:0,behavior:'instant'});lastFrame=-1;request()
  },{signal});
+ // Keep native page scrolling out of the tour and schedule. Pinch zoom stays native.
+ let drag=null,coast=0;
+ function stopCoast(){if(coast)cancelAnimationFrame(coast);coast=0}
+ const touchOptions={passive:true,signal};
+ invite.addEventListener('touchstart',e=>{
+  stopCoast();drag=null;
+  if(e.touches.length!==1||pin.contains(e.target)||window.visualViewport?.scale>1.01)return;
+  const t=e.touches[0];
+  drag={x:t.clientX,y:t.clientY,time:e.timeStamp,velocity:0,active:false}
+ },touchOptions);
+ invite.addEventListener('touchmove',e=>{
+  if(e.touches.length!==1){drag=null;return}
+  if(!drag)return;
+  const t=e.touches[0],dy=drag.y-t.clientY;
+  if(!drag.active){
+   if(Math.abs(dy)<5||Math.abs(dy)<Math.abs(t.clientX-drag.x))return;
+   drag.active=true
+  }
+  const dt=Math.max(8,e.timeStamp-drag.time);
+  drag.velocity=.35*drag.velocity+.65*dy/dt;
+  drag.time=e.timeStamp;drag.y=t.clientY;
+  invite.scrollTop+=dy
+ },touchOptions);
+ invite.addEventListener('touchcancel',()=>drag=null,touchOptions);
+ invite.addEventListener('touchend',e=>{
+  const last=drag;drag=null;
+  if(!last?.active||e.timeStamp-last.time>100)return;
+  let v=Math.max(-3,Math.min(3,last.velocity)),stamp=performance.now();
+  function glide(now){
+   const dt=Math.max(0,now-stamp),decay=Math.exp(-dt/285);stamp=now;
+   invite.scrollTop+=v*285*(1-decay);v*=decay;
+   if(Math.abs(v)>.045&&invite.scrollTop>0&&invite.scrollTop+invite.clientHeight<invite.scrollHeight-1)coast=requestAnimationFrame(glide);
+   else coast=0
+  }
+  coast=requestAnimationFrame(glide)
+ },touchOptions);
+ addEventListener('pointerdown',stopCoast,{passive:true,signal});
+ addEventListener('wheel',stopCoast,{passive:true,signal});
+ addEventListener('keydown',stopCoast,{signal});
  let finger=null;
  pin.addEventListener('touchstart',e=>{
   const t=e.touches[0];
@@ -214,5 +258,5 @@ function mountWalkthrough(s){
  watch.observe(pin);measure();
  const sizeWatch=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;sizeWatch?.observe(pin);
  addEventListener('resize',measure,{passive:true,signal});
- walkCleanup=()=>{destroyed=true;nav.remove();touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
+ walkCleanup=()=>{destroyed=true;stopCoast();flower.remove();nav.remove();touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
 }

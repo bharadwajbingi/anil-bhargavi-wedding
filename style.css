@@ -163,12 +163,21 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 /* The invitation bar starts at the schedule and stays through the farewell. */
 .invitation-nav{position:sticky;top:0;z-index:8;background:linear-gradient(110deg,#fbefd9,#fff9ed 50%,#fbefd9);border-bottom:1px solid #d9b579;box-shadow:0 3px 14px #6a381313;padding-top:env(safe-area-inset-top)}
 .invitation-nav .reopen{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:60px;border:0;background:transparent;box-shadow:none;color:#72263b;padding:0 56px;border-radius:0}
-.home-flower{position:absolute;left:max(10px,env(safe-area-inset-left));width:43px;height:43px;transition:transform .35s}
-.home-flower svg{display:block;width:100%;height:100%}
-.home-flower .progress-petal{fill:#b4344d;fill-opacity:1}
-.home-flower .progress-petal:nth-child(even){fill:#de9424}
-.reopen:active .home-flower{transform:rotate(30deg)}
 .nav-names{font:italic 500 clamp(1.33rem,6.7vw,1.85rem)/1 var(--serif);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .vows{width:clamp(28px,8.7vw,39px);color:#af772d}
 .invitation-nav+#event-details,.tour-page .schedule-list article{scroll-margin-top:calc(61px + env(safe-area-inset-top))}
 .invitation-nav+#event-details{padding-top:34px}
+
+.tour-page #invite{touch-action:pinch-zoom;overscroll-behavior:none}
+.tour-flower{position:fixed;z-index:10;left:max(9px,env(safe-area-inset-left));top:max(8px,calc(env(safe-area-inset-top) + 5px));display:grid;place-items:center;border:0;width:44px;height:44px;background:none;padding:0;border-radius:50%}
+.tour-flower .floral-progress{position:static;width:43px;height:43px;transition:transform .28s}
+.tour-flower:active .floral-progress{transform:rotate(30deg)}
+.corner-actions,.corner-actions.outside-tour{right:max(9px,env(safe-area-inset-right));flex-direction:row;gap:0}
+#screen-mode{filter:drop-shadow(0 1px 3px #fff8dc)}
+#screen-mode[aria-pressed=false] path:last-child,#screen-mode[aria-pressed=true] path:first-child{display:none}
+@media(max-width:430px){
+ .invitation-nav .reopen{padding:0 96px 0 58px}
+ .nav-names{font-size:clamp(19px,6vw,25px);gap:5px}
+}
+@media(max-width:335px){.nav-names{font-size:18px}.vows{width:24px}}
+.screen-note{position:fixed;z-index:20;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fff6e5;color:#72263b;border:1px solid #d9b579;padding:8px 14px;border-radius:15px;width:max-content;max-width:90vw;font-size:.83rem;pointer-events:none}
