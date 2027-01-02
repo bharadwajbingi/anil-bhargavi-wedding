@@ -106,6 +106,13 @@ function mountWalkthrough(s){
  for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
  let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();
  const sizeWatcher=new ResizeObserver(measure);sizeWatcher.observe(pin);
+ const page=document.documentElement;
+ const mobile=matchMedia('(pointer: coarse) and (max-width: 1100px)');
+ const leave=document.createElement('button');
+ leave.className='leave-full';leave.setAttribute('aria-label','Exit fullscreen');
+ leave.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg>';
+ leave.onclick=()=>{if(document.fullscreenElement===page)document.exitFullscreen().catch(()=>{})};
+ document.querySelector('.floating').append(leave);
  let gate=null;
  if(!entered&&!location.hash&&invite.scrollTop===0){
   entered=true;
@@ -113,7 +120,15 @@ function mountWalkthrough(s){
   gate.innerHTML='<div class="entrance"><div class="leaf left"></div><div class="leaf right"></div><div class="seal"><span>'+esc(short(s.groomName))+' &amp; '+esc(short(s.brideName))+'</span><button type="button" aria-label="Enter the wedding invitation">Enter</button></div></div>';
   document.body.append(gate);invite.inert=true;document.querySelector('.floating').inert=true;
   const open=gate.querySelector('button');
+  const immersive=mobile.matches && document.fullscreenEnabled && page.requestFullscreen;
+  if(immersive){
+   open.setAttribute('aria-label','Enter the wedding invitation in fullscreen');
+   open.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>');
+  }
   open.onclick=()=>{
+   if(immersive && !document.fullscreenElement){
+    try{page.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}
+   }
    open.disabled=true;
    gate.classList.add('opening');
    setTimeout(()=>{if(destroyed)return;gate.remove();invite.inert=false;document.querySelector('.floating').inert=false;play.focus({preventScroll:true})},1250)
@@ -121,5 +136,5 @@ function mountWalkthrough(s){
  }
  invite.addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});
  request();
- walkCleanup=()=>{destroyed=true;sizeWatcher.disconnect();gate?.remove();invite.inert=false;document.querySelector('.floating').inert=false;document.documentElement.classList.remove('tour-page');clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();invite.removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
+ walkCleanup=()=>{destroyed=true;leave.remove();sizeWatcher.disconnect();gate?.remove();invite.inert=false;document.querySelector('.floating').inert=false;document.documentElement.classList.remove('tour-page');clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();invite.removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
 }
