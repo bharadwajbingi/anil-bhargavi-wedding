@@ -2,7 +2,7 @@
 const FRAME_COUNT=576, FPS=24;
 const frameForProgress=p=>Math.min(FRAME_COUNT-1,Math.max(0,Math.round(p*(FRAME_COUNT-1))));
 const chapterForTime=t=>t>=18?4:t>=13.5&&t<16.3?3:t>=8.9&&t<11.7?2:t>=3.8&&t<6.9?1:t<2.9?0:-1;
-let walkCleanup=null;
+let walkCleanup=null,entered=false;
 function mountWalkthrough(s){
  if(walkCleanup)walkCleanup();
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -20,7 +20,7 @@ function mountWalkthrough(s){
   breeze.append(petal)
  }
  root.querySelector('.walk-frame').append(breeze);
- hero.before(root);hero.remove();cover.remove();journey.remove();
+ document.documentElement.classList.add('tour-page');hero.before(root);hero.remove();cover.remove();journey.remove();
  const schedule=document.createElement('section');schedule.className='schedule';schedule.id='event-details';schedule.innerHTML=`<p class="eyebrow">Wedding celebrations</p><h2>You're invited</h2><p class="schedule-intro">${esc(s.groomName)} &amp; ${esc(s.brideName)}<br>${esc(s.familyNote)}</p>${deco}<div class="schedule-list">${s.events.map((e,i)=>`<article id="${esc(e.id)}"><p class="eyebrow">${esc(e.dateLabel)}</p><h3>${esc(e.title)}</h3><p>${esc(e.timeLabel||'Timing to be announced')}${e.muhurtam?' · '+esc(e.muhurtam):''}</p><p><strong>${esc(e.venueName)}</strong><br>${esc(e.venueAddress)}</p>${maps(e)}<button class="walk-revisit plain" data-stop="${i+1}">Revisit scene</button></article>`).join('')}</div>`;
  root.after(schedule);
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),info=root.querySelector('#walk-information'),bar=root.querySelector('.walk-bar'),loading=root.querySelector('.walk-load'),hint=root.querySelector('.walk-hint'),fallback=root.querySelector('.walk-fallback');
@@ -66,11 +66,11 @@ function mountWalkthrough(s){
  function measure(){
  const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
  full=Math.min(3.5,Math.max(2,Math.ceil(ratio*4)/4));motion=Math.min(full,2.5);lastFrame=-1;
- span=Math.max(1,root.offsetHeight-pin.offsetHeight);origin=root.getBoundingClientRect().top+window.scrollY;request()}
+ span=Math.max(1,root.offsetHeight-pin.offsetHeight);origin=root.getBoundingClientRect().top+invite.scrollTop;request()}
  function stop(sync=true){
   if(!playing)return;
   playing=false;play.textContent='▶ Play tour';
-  if(sync)window.scrollTo({top:origin+span*position/575,behavior:'instant'});
+  if(sync)invite.scrollTo({top:origin+span*position/575,behavior:'instant'});
  }
  function tick(now){
   raf=0;if(destroyed||!visible)return;
@@ -79,7 +79,7 @@ function mountWalkthrough(s){
    let dt=prev?Math.min(500,now-prev):0;prev=now;
    position=target=Math.min(575,position+dt*575/24000);
   }else{
-   target=Math.max(0,Math.min(575,(window.scrollY-origin)*575/span));
+   target=Math.max(0,Math.min(575,(invite.scrollTop-origin)*575/span));
    if(position<0||Math.abs(target-position)<.035)position=target;
    else position+=(target-position)*(1-Math.exp(-Math.min(64,delta)/52));
   }
@@ -95,17 +95,31 @@ function mountWalkthrough(s){
   if(playing||target!==position)request();
   else if(quality!==full){clearTimeout(settle);settle=setTimeout(sharpen,85)}
  }
- play.onclick=()=>{if(playing)return stop();startScroll=window.scrollY;playing=true;prev=0;if(position>=574||position<0)position=0;play.textContent='Ⅱ Pause';request()};
+ play.onclick=()=>{if(playing)return stop();startScroll=invite.scrollTop;playing=true;prev=0;if(position>=574||position<0)position=0;play.textContent='Ⅱ Pause';request()};
  const interrupt=e=>{if(playing&&!play.contains(e.target))stop()};
  const hide=()=>{if(document.hidden)stop()};document.addEventListener("visibilitychange",hide);
  const actions=['pointerdown','wheel','keydown','touchmove'];
  actions.forEach(k=>addEventListener(k,interrupt,{passive:true}));
- function onScroll(){if(playing&&Math.abs(window.scrollY-startScroll)>2)stop(false);request()}
- function goTo(sec){stop(false);window.scrollTo({top:origin+span*sec/24,behavior:'smooth'});}
+ function onScroll(){if(playing&&Math.abs(invite.scrollTop-startScroll)>2)stop(false);request()}
+ function goTo(sec){stop(false);invite.scrollTo({top:origin+span*sec/24,behavior:'smooth'});}
  root.querySelector('.walk-skip').onclick=()=>schedule.scrollIntoView({behavior:'smooth'});
  for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
  let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();
- addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});
+ const sizeWatcher=new ResizeObserver(measure);sizeWatcher.observe(pin);
+ let gate=null;
+ if(!entered&&!location.hash&&invite.scrollTop===0){
+  entered=true;
+  gate=document.createElement('div');gate.className='welcome-gate';
+  gate.innerHTML='<div class="entrance"><div class="leaf left"></div><div class="leaf right"></div><div class="seal"><span>'+esc(short(s.groomName))+' &amp; '+esc(short(s.brideName))+'</span><button type="button" aria-label="Enter the wedding invitation">Enter</button></div></div>';
+  document.body.append(gate);invite.inert=true;document.querySelector('.floating').inert=true;
+  const open=gate.querySelector('button');
+  open.onclick=()=>{
+   open.disabled=true;
+   gate.classList.add('opening');
+   setTimeout(()=>{if(destroyed)return;gate.remove();invite.inert=false;document.querySelector('.floating').inert=false;play.focus({preventScroll:true})},1250)
+  };
+ }
+ invite.addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});
  request();
- walkCleanup=()=>{destroyed=true;clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
+ walkCleanup=()=>{destroyed=true;sizeWatcher.disconnect();gate?.remove();invite.inert=false;document.querySelector('.floating').inert=false;document.documentElement.classList.remove('tour-page');clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();invite.removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
 }
