@@ -316,9 +316,9 @@ function garden(ctx,people,invalidate=()=>{}){
  if(k===3)at('pillar',s*1.83,.42,.99,.35,H,true);
  if(k===3){at('urn',s*1.71,.37,-1.04,.71,.98,true);at('lamp',s*1.3,.4,-1.31,.34,1.04,true)}
  if(k===1||k===2){at('haldiPot',s*1.75,.37,-1.04,.80,.92,true);at('walkUrli',s*1.30,.4,-1.31,.65,.38,true);at('turmericBowl',s*.81,.4,-1.20,.41,.25,true)}}
- // Haldi group artwork includes the chowki; ground it directly on the platform.
+ if(k===1||k===2)at('seat',0,.405,0,2.2,.72,false,.15);
  if(k===3)at('fire',0,.42,-1.35,.87,.99,true);
- at(k,0,[.31,.41,.41,.39][k],-.24,[1.9,3.50,3.50,1.85][k],[2.85,2.75,2.75,2.78][k]);
+ at(k,0,[.31,.885,.885,.39][k],-.24,[1.9,1.6,1.6,1.85][k],[2.85,2,2,2.78][k]);
  for(let i=first;i<objects.length;i++){
   const o=objects[i],dx=o.x-X,dz=o.z-Z;
   o.stage={X,Z,k,local:dx*Math.cos(a)+dz*Math.sin(a),depth:dz*Math.cos(a)-dx*Math.sin(a),angle:a};
@@ -600,8 +600,7 @@ function garden(ctx,people,invalidate=()=>{}){
   const offset=local*Math.cos(aligned)-depth*Math.sin(aligned);
   const anchored=typeof o.id==='number'||o.id==='seat'||String(o.id).startsWith('base');
   const order=String(o.id).startsWith('base') ? .72 : o.id==='seat' ? .13 : typeof o.id==='number' ? -.16 : depth;
-  const group=o.id===1||o.id===2; const imageW=img.naturalWidth||img.width,imageH=img.naturalHeight||img.height;const fit=group?Math.min(o.w/imageW,o.h/imageH):0;
-  queue.push({id:o.id,im:img,X:cx+(anchored?0:offset)*K,Y:cy-o.y*K,w:(group?imageW*fit:o.w)*K,h:(group?imageH*fit:o.h)*K,d:d+order,fade:1-S(.85,1.35,Math.abs(view))});
+  queue.push({id:o.id,im:img,X:cx+(anchored?0:offset)*K,Y:cy-o.y*K,w:o.w*K,h:o.h*K,d:d+order,fade:1-S(.85,1.35,Math.abs(view))});
   continue
  }
 
