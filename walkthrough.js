@@ -23,7 +23,17 @@ function mountWalkthrough(s){
   petal.style.cssText='left:'+(i%2?100-lane:lane)+'%;width:'+(5+i*5%7)+'px;--fall:'+duration+'s;--start:'+(-duration*((i*7%18)+.4)/18)+'s;--wind:'+(i%2?-1:1)*(11+i%6*3)+'px;--spin:'+(3.6+i%7*.47)+'s';
   breeze.append(petal)
  }
- root.querySelector('.walk-frame').append(breeze);
+ const flock=document.createElement('div');flock.className='sky-flight';flock.setAttribute('aria-hidden','true');
+ for(let j=0;j<2;j++){
+  const group=document.createElement('div');
+  for(const [i,dy] of [0,-8,6,-12,10].entries()){
+   const bird=document.createElement('span');
+   bird.style.cssText='left:'+(-i*17)+'px;top:'+dy+'px;--beat:'+(0.52+.055*i)+'s;--offset:-'+(.31*i)+'s;transform:scale('+(1-i*.067)+')';
+   group.append(bird)
+  }
+  flock.append(group)
+ }
+ root.querySelector('.walk-frame').append(flock,breeze);
  hero.before(root);hero.remove();cover.remove();journey.remove();
  const schedule=document.createElement('section');schedule.className='schedule';schedule.id='event-details';schedule.innerHTML=`<p class="eyebrow">Wedding celebrations</p><h2>You're invited</h2><p class="schedule-intro">${esc(s.groomName)} &amp; ${esc(s.brideName)}<br>${esc(s.familyNote)}</p>${deco}<div class="schedule-list">${s.events.map((e,i)=>`<article id="${esc(e.id)}"><p class="eyebrow">${esc(e.dateLabel)}</p><h3>${esc(e.title)}</h3><p>${esc(e.timeLabel||'Timing to be announced')}${e.muhurtam?' · '+esc(e.muhurtam):''}</p><p><strong>${esc(e.venueName)}</strong><br>${esc(e.venueAddress)}</p>${maps(e)}<button class="walk-revisit plain" data-stop="${i+1}">Revisit scene</button></article>`).join('')}</div>`;
  root.after(schedule);
@@ -57,7 +67,7 @@ function mountWalkthrough(s){
   const u=(seconds-mid)/2.12;
   if(Math.abs(u)<1){seconds-=.35*Math.sin(Math.PI*u)*(1-u*u);break}
  }
- draw(seconds);const displayed=n;
+ draw(seconds);flock.style.top=(10-4*Math.max(0,Math.min(1,(seconds-20)/4)))+'%';const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
  if(ch!==lastChapter){lastChapter=ch;info.innerHTML=ch<0?'':cards[ch];info.classList.toggle('empty',ch<0);info.classList.toggle('intro',ch===0);info.classList.toggle('final',ch===4);}

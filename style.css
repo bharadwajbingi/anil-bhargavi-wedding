@@ -148,3 +148,13 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 @media(max-width:600px) and (orientation:portrait){#walk-canvas,.walk-fallback{height:100lvh;bottom:auto}}
 .walk-information.empty~.walk-controls:before{content:"";position:absolute;z-index:-1;inset:-35px -50vw -55px;background:linear-gradient(transparent,#fff6e5ec 53%,#fff6e5);pointer-events:none}
 #edit{display:none}
+.sky-flight{position:absolute;left:0;width:100%;top:12%;height:0;pointer-events:none;z-index:-1;color:#593d36}
+.sky-flight div{position:absolute;width:100%;animation:flycross 19s linear -8s infinite}
+.sky-flight div+div{animation-delay:-17.5s;animation-duration:23s;opacity:.76}
+.sky-flight span{position:absolute;width:15px;height:10px;background:radial-gradient(ellipse 2px 1px at 50% 57%,currentColor 82%,transparent)}
+.sky-flight span:before,.sky-flight span:after{content:"";position:absolute;left:0;top:0;width:54%;height:64%;background:currentColor;clip-path:polygon(0 0,55% 22%,100% 83%,100% 100%,46% 56%);transform-origin:95% 88%;animation:wingbeat var(--beat) ease-in-out var(--offset) infinite}
+.sky-flight span:after{left:auto;right:0;scale:-1 1;transform-origin:50% 88%;clip-path:polygon(0 0,55% 22%,100% 83%,100% 100%,46% 56%)}
+@keyframes wingbeat{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.65)}}
+@keyframes flycross{0%{transform:translate3d(-8%,0,0)}27%{transform:translate3d(29%,-12px,0)}60%{transform:translate3d(73%,9px,0)}100%{transform:translate3d(128%,-14px,0)}}
+.sky-flight:has(+.rest) *, .sky-flight:has(+.rest) span:before,.sky-flight:has(+.rest) span:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.sky-flight{display:none}}
