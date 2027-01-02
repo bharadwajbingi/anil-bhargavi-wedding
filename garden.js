@@ -302,7 +302,27 @@ function garden(ctx,people,invalidate=()=>{}){
   const [a,p,v]=rail[j-1],[b,q,w]=rail[j],h=b-a,u=Math.min(1,Math.max(0,(t-a)/h));
   return p+(q-p)*u*u*(3-2*u)+h*u*(1-u)*((1-u)*v-u*w)
  }
- return function draw(t){
+ // Build a distance table once, using the same rail and pan as the renderer.
+ // Give rapid turns more of each manual transition, in both directions.
+ function pan(t){
+  return -.614*(S(2.88,4.66,t)-S(5.75,8.37,t))+.607*(S(7.32,9.58,t)-S(10.65,13.06,t))-.609*(S(12.05,14.22,t)-S(15.4,18.48,t))
+ }
+ const travelPath=new Float64Array(577);
+ for(let i=1;i<travelPath.length;i++){
+  const t=i/24,prev=(i-1)/24;
+  travelPath[i]=travelPath[i-1]+1+104*Math.abs(pan(t)-pan(prev))+5*Math.abs(distance(t)-distance(prev))
+ }
+ function along(frame){
+  const i=Math.floor(frame);return travelPath[i]+(frame-i)*(travelPath[i+1]-travelPath[i])
+ }
+ draw.travelFrame=(from,to,u)=>{
+  const at=along(from)+(along(to)-along(from))*u;
+  let lo=0,hi=travelPath.length-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(travelPath[mid]<at)lo=mid;else hi=mid}
+  return lo+(at-travelPath[lo])/(travelPath[hi]-travelPath[lo])
+ };
+ return draw;
+ function draw(t){
  const z=distance(t),
  l=S(2.88,4.66,t)-S(5.75,8.37,t),b=S(7.32,9.58,t)-S(10.65,13.06,t),g=S(12.05,14.22,t)-S(15.4,18.48,t),s=l+b+g,
  x=.59*(b-l-g),y=2.74-.49*S(.3,3.9,t)-.34*s-.29*S(17,23,t)-.46*S(17.6,22.7,t),
@@ -319,7 +339,7 @@ function garden(ctx,people,invalidate=()=>{}){
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
  // A landmark at infinity: constant size, bearing changes only with camera yaw.
  if(bank.rajagopuram){
-  const tx=180+600*(.26*B-A)/(B+.26*A),ty=horizon+4;
+  const tx=180+600*(.218*B-A)/(B+.218*A),ty=horizon+4;
   const h=119,w=94;
   ctx.globalAlpha=1;
   let tower=bank.rajagopuram;while(tower.small&&tower.height>h*ctx.canvas.width/180)tower=tower.small;
