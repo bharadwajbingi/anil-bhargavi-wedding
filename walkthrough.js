@@ -74,7 +74,7 @@ function mountWalkthrough(s){
  flower.type='button';flower.className='tour-flower';flower.title='Reopen invitation';
  flower.setAttribute('aria-label','Reopen invitation from the beginning');
  flower.append(progress);document.body.append(flower);
- let quality=0,full=3,motion=2.5;
+ let quality=0,full=3,motion=2.25;
  function resolution(scale){
   if(quality===scale)return;
   quality=scale;canvas.width=360*scale;canvas.height=640*scale;
@@ -129,7 +129,7 @@ function mountWalkthrough(s){
  const last=stops.length-1;
  
  const touchScope=new AbortController(),signal=touchScope.signal;
- let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?2:2.75;
+ let playing=false,position=0,flight=null,previous=0,slow=0,limit=limited?1.75:2.25;
  function measure(){
   const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
   full=Math.min(limited?2.5:3.5,Math.max(2,Math.ceil(ratio*4)/4));
@@ -146,8 +146,8 @@ function mountWalkthrough(s){
   if(distance<.01){position=target;flight=null;request();return}
   const segment=Math.min(last,Math.max(1,to+(target<position?1:0)));
   const portion=Math.min(1,distance/(stops[segment]-stops[segment-1]));
-  const duration=[0,1950,3050,4350,4350,4650][segment]*Math.sqrt(portion);
-  flight={from:position,duration,segment,started:performance.now()};previous=0;entry.hidden=true;request()
+  const duration=[0,1800,2800,3650,3000,4050][segment]*Math.sqrt(portion);
+  flight={from:position,duration,segment,started:performance.now(),compensation:0};previous=0;entry.hidden=true;request()
  }
  function tick(now){
   raf=0;if(destroyed||!visible||document.hidden)return;
@@ -155,20 +155,20 @@ function mountWalkthrough(s){
   previous=now;
   if(flight){
    // Absorb isolated missed frames instead of jumping across the scene.
-   if(elapsed>54)flight.started+=Math.min(95,elapsed-54);
+   if(elapsed>90){const pause=Math.min(25,elapsed-90,120-flight.compensation);flight.started+=pause;flight.compensation+=pause}
    const u=Math.max(0,Math.min(1,(now-flight.started)/flight.duration));
    // Ease at the ends, cruise through the turns with no intermediate stops.
    const k=u<.2?u*u/.32:u>.8?1-(1-u)*(1-u)/.32:(u-.1)/.8;
    position=flight.segment===1?flight.from+(target-flight.from)*k:draw.travelFrame(flight.from,target,k);
    if(u===1){position=target;flight=null}
   }else if(playing){
-   position=target=Math.min(stops[last],position+dt*FPS/1025);
+   position=target=Math.min(stops[last],position+dt*FPS/(position>=stops[3]&&position<stops[4]?780:900));
    if(position>=stops[last])playback(false)
   }
   const moving=!!flight||playing;
   if(moving&&elapsed>0){
    slow=elapsed>28?slow+(elapsed>55?3:1):Math.max(0,slow-.5);
-   if(slow>=9){limit=Math.max(2,limit-.25);slow=0}
+   if(slow>=6){limit=Math.max(1.5,limit-.25);motion=Math.min(full,limit);slow=0}
   }
   if(lastFrame!==position||(!moving&&quality!==full)){
 
