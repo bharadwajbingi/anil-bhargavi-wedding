@@ -56,15 +56,7 @@ function mountWalkthrough(s){
  <svg class="heart-knot" viewBox="0 0 36 30" aria-hidden="true">
  <path fill="#a43851" d="M18 27C14 23 3 16 3 9.6 3 1.8 13-.1 18 7 23-.1 33 1.8 33 9.6 33 16 22 23 18 27Z"/>
  <path fill="none" stroke="#f5ce82" stroke-linecap="round" d="M7 10Q8 4 14 7M25 16l-6 6"/></svg>${esc(short(s.brideName))}</span>
- <svg class="ab-seal" viewBox="0 0 60 60" aria-hidden="true">
- <g fill="none" stroke="#b08240" stroke-width="1.4" stroke-linecap="round">
- <path d="M23 7a24 24 0 1 0 14 0M22 10a21 21 0 1 0 16 0"/>
- <path fill="#efcb7d" d="M30 12Q24 8 30 1Q36 8 30 12ZM28 12Q21 13 20 5Q27 6 28 12ZM32 12Q39 13 40 5Q33 6 32 12Z"/>
- </g>
- <text font-family="Cormorant,Georgia,serif" font-style="italic" font-size="32" fill="#76283d" x="12" y="39">A</text>
- <text font-family="Cormorant,Georgia,serif" font-style="italic" font-size="32" fill="#985622" x="28" y="42">B</text>
- <path d="M13 43Q26 35 44 45" stroke="#b7843d" fill="none" stroke-width="1.3"/>
- </svg></button>`;
+ </button>`;
  root.after(nav,schedule);
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),info=root.querySelector('#walk-information'),progress=root.querySelector('.floral-progress'),petals=[...root.querySelectorAll('.progress-petal')],loading=root.querySelector('.walk-load'),hint=root.querySelector('.walk-hint'),entry=root.querySelector('.entry-open'),fallback=root.querySelector('.walk-fallback');
  if(!ctx){root.replaceWith(old);return;}
