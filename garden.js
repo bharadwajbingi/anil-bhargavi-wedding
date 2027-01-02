@@ -317,11 +317,11 @@ function garden(ctx,people,invalidate=()=>{}){
  const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
  plaza.addColorStop(0,'#cea576');plaza.addColorStop(.48,'#ffe3b5');plaza.addColorStop(1,'#b78252');
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
- // Keep the distant landmark in sight with gentler parallax than the foreground.
+ // Fixed skyline, independent of the camera zoom and side turns.
  if(bank.rajagopuram){
-  const scale=F/(75.2-z),tx=180+9.4*scale-45*A+39*(1-S(2,17,t)),ty=horizon+y*scale;
-  const h=23.4*scale+19*(1-S(3,18,t)),w=h*.84;
-  ctx.globalAlpha=.92;
+  const tx=320,ty=315;
+  const h=229,w=140;
+  ctx.globalAlpha=.63;
   let tower=bank.rajagopuram;while(tower.small&&tower.height>h*ctx.canvas.width/180)tower=tower.small;
   ctx.drawImage(tower,tx-w/2,ty-h,w,h);
   ctx.globalAlpha=1;

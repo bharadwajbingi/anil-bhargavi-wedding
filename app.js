@@ -27,7 +27,36 @@ function bindMotion(){observer?.disconnect();visible.clear();if(reduced.matches)
 function schedule(){if(!visible.size)return;if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;let h=innerHeight;for(const el of visible){let r=el.getBoundingClientRect(),p=Math.max(-1,Math.min(1,(r.top+r.height*.5-h*.5)/h));el.style.setProperty('--drift',(-p*24).toFixed(1)+'px');el.style.setProperty('--actor-drift',(p*12).toFixed(1)+'px')}})}}
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});reduced.addEventListener?.('change',bindMotion);
 function updateMusic(){const playing=!sound.paused;music.setAttribute('aria-pressed',String(playing));music.setAttribute('aria-label',playing?'Pause wedding music':'Play wedding music');music.title=playing?'Pause wedding music':'Play wedding music'}
-sound.addEventListener('play',updateMusic);sound.addEventListener('pause',updateMusic);music.onclick=async()=>{try{if(sound.paused)await sound.play();else sound.pause();updateMusic()}catch{music.title='Music unavailable — tap to retry';music.setAttribute('aria-label',music.title)}};
-
+// Request sound directly in a guest gesture. A manual pause lasts for this visit.
+let musicChosen=false,starting=false,fadeId=0;
+async function softStart(manual=false){
+ if(starting||!sound.paused)return;
+ starting=true;
+ try{
+  sound.volume=.015;
+  await sound.play();
+  if(sound.paused)return;
+  musicChosen=true;
+  const start=performance.now();
+  function rise(now){
+   if(sound.paused)return;
+   const u=Math.min(1,Math.max(0,(now-start)/2600));
+   sound.volume=.015+.205*u*u*(3-2*u);
+   if(u<1)fadeId=requestAnimationFrame(rise)
+  }
+  fadeId=requestAnimationFrame(rise)
+ }catch{
+  if(manual){music.title='Tap to retry music';music.setAttribute('aria-label',music.title)}
+ }finally{starting=false}
+}
+function firstGesture(e){
+ if(musicChosen||music.contains(e.target)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.type==='keydown'&&!['ArrowDown','PageDown','Enter',' '].includes(e.key))return;
+ softStart()
+}
+for(const name of ['click','touchend','keydown','wheel'])addEventListener(name,firstGesture,{capture:true,passive:true});
+sound.addEventListener('play',updateMusic);
+sound.addEventListener('pause',()=>{cancelAnimationFrame(fadeId);updateMusic()});
+music.onclick=()=>{musicChosen=true;if(sound.paused)softStart(true);else sound.pause()};
 invite.addEventListener('click',e=>{let t=e.target.closest('[data-view],[data-full]');if(t){let url=t.dataset.full||t.src;if(url){document.querySelector('#large').src=url;document.querySelector('#large').alt=t.alt||'Wedding illustration';viewer.showModal()}}});invite.addEventListener('keydown',e=>{if(e.target.matches('[data-view]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});document.querySelector('#viewer-close').onclick=()=>viewer.close();
 render();setInterval(updateCountdown,30000);

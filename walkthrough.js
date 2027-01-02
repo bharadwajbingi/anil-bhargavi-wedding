@@ -3,9 +3,12 @@ const FRAME_COUNT=576, FPS=24;
 const frameForProgress=p=>Math.min(FRAME_COUNT-1,Math.max(0,Math.round(p*(FRAME_COUNT-1))));
 const chapterForTime=t=>t>=18?4:t>=13.5&&t<16.3?3:t>=8.9&&t<11.7?2:t>=3.8&&t<6.9?1:t<2.9?0:-1;
 let walkCleanup=null;
-function floralProgress(){
+function flowerIcon(){
  const petals=Array.from({length:12},(_,i)=>`<path class="progress-petal" data-petal="${i}" transform="rotate(${i*30-90} 28 28)" d="M34 28 Q40 17 50 28 Q40 39 34 28Z"/>`).join('');
- return `<div class="floral-progress" role="progressbar" aria-label="Wedding tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 56 56" aria-hidden="true">${petals}<circle class="flower-heart" cx="28" cy="28" r="9"/><circle cx="28" cy="28" r="3.2" fill="#bd8439"/></svg></div>`;
+ return `<svg viewBox="0 0 56 56" aria-hidden="true">${petals}<circle class="flower-heart" cx="28" cy="28" r="9"/><circle cx="28" cy="28" r="3.2" fill="#bd8439"/></svg>`;
+}
+function floralProgress(){
+ return `<div class="floral-progress" role="progressbar" aria-label="Wedding tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${flowerIcon()}</div>`;
 }
 function mountWalkthrough(s){
  if(walkCleanup)walkCleanup();
@@ -37,7 +40,16 @@ function mountWalkthrough(s){
  root.querySelector('.walk-frame').append(flock,breeze);
  hero.before(root);hero.remove();cover.remove();journey.remove();
  const schedule=document.createElement('section');schedule.className='schedule';schedule.id='event-details';schedule.innerHTML=`<p class="eyebrow">Wedding celebrations</p><h2>You're invited</h2><p class="schedule-intro">${esc(s.groomName)} &amp; ${esc(s.brideName)}<br>${esc(s.familyNote)}</p>${deco}<div class="schedule-list">${s.events.map((e,i)=>`<article id="${esc(e.id)}"><p class="eyebrow">${esc(e.dateLabel)}</p><h3>${esc(e.title)}</h3><p>${esc(e.timeLabel||'Timing to be announced')}${e.muhurtam?' · '+esc(e.muhurtam):''}</p><p><strong>${esc(e.venueName)}</strong><br>${esc(e.venueAddress)}</p>${maps(e)}<button class="walk-revisit plain" data-stop="${i+1}">Revisit scene</button></article>`).join('')}</div>`;
- root.after(schedule);
+ const nav=document.createElement('nav');
+ nav.className='invitation-nav';nav.setAttribute('aria-label','Invitation navigation');
+ nav.innerHTML=`<button class="reopen" type="button" aria-label="Reopen invitation" title="Reopen invitation">
+ <span class="home-flower" aria-hidden="true">${flowerIcon()}</span>
+ <span class="nav-names">${esc(short(s.groomName))}
+ <svg class="vows" viewBox="0 0 52 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65">
+ <circle cx="18" cy="23" r="13"/><circle cx="34" cy="23" r="13"/>
+ <path d="M26 3l4 4-4 5-4-5Z" fill="currentColor"/><path d="M17 4l2 3m16-3-2 3"/>
+ </svg>${esc(short(s.brideName))}</span></button>`;
+ root.after(nav,schedule);
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),info=root.querySelector('#walk-information'),progress=root.querySelector('.floral-progress'),petals=[...root.querySelectorAll('.progress-petal')],loading=root.querySelector('.walk-load'),hint=root.querySelector('.walk-hint'),entry=root.querySelector('.entry-open'),fallback=root.querySelector('.walk-fallback');
  if(!ctx){root.replaceWith(old);return;}
  document.documentElement.classList.add('tour-page');
@@ -101,7 +113,7 @@ function mountWalkthrough(s){
   target=stops[to];
   const distance=Math.abs(target-position);
   if(distance<.01){position=target;flight=null;request();return}
-  const duration=to===1&&position===0?1950:Math.min(2850,1050+distance*10);
+  const duration=to===1&&position===0?1950:Math.min(3700,1365+distance*13);
   flight={from:position,duration,started:performance.now()};previous=0;entry.hidden=true;request()
  }
  function tick(now){
@@ -115,7 +127,7 @@ function mountWalkthrough(s){
    position=flight.from+(target-flight.from)*k;
    if(u===1){position=target;flight=null}
   }else if(playing){
-   position=target=Math.min(stops[last],position+dt*FPS/1000);
+   position=target=Math.min(stops[last],position+dt*FPS/1300);
    if(position>=stops[last])playback(false)
   }
   const moving=!!flight||playing;
@@ -145,6 +157,11 @@ function mountWalkthrough(s){
   if(playing){playback(false);request();return}
   flight=null;if(position>=stops[last])position=target=0;
   playback(true);entry.hidden=true;request()
+ };
+ nav.querySelector('.reopen').onclick=()=>{
+  playback(false);flight=null;position=target=0;lastFrame=-1;
+  invite.scrollTo({top:0,behavior:'instant'});
+  root.tabIndex=-1;root.focus({preventScroll:true});travel(1)
  };
  entry.onclick=()=>{if(!flight&&!playing&&position<4)travel(1)};
  root.querySelector('.walk-details').onclick=e=>{e.preventDefault();details()};
@@ -197,5 +214,5 @@ function mountWalkthrough(s){
  watch.observe(pin);measure();
  const sizeWatch=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;sizeWatch?.observe(pin);
  addEventListener('resize',measure,{passive:true,signal});
- walkCleanup=()=>{destroyed=true;touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
+ walkCleanup=()=>{destroyed=true;nav.remove();touchScope.abort();document.documentElement.classList.remove('tour-page');watch.disconnect();sizeWatch?.disconnect();corners?.classList.remove('outside-tour');cancelAnimationFrame(raf)};
 }

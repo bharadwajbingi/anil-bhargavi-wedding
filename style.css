@@ -159,3 +159,16 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .sky-flight:has(+.rest) *, .sky-flight:has(+.rest) span:before,.sky-flight:has(+.rest) span:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.sky-flight{display:none}}
 .sky-flight,.rose-drift{opacity:0}
+
+/* The invitation bar starts at the schedule and stays through the farewell. */
+.invitation-nav{position:sticky;top:0;z-index:8;background:linear-gradient(110deg,#fbefd9,#fff9ed 50%,#fbefd9);border-bottom:1px solid #d9b579;box-shadow:0 3px 14px #6a381313;padding-top:env(safe-area-inset-top)}
+.invitation-nav .reopen{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:60px;border:0;background:transparent;box-shadow:none;color:#72263b;padding:0 56px;border-radius:0}
+.home-flower{position:absolute;left:max(10px,env(safe-area-inset-left));width:43px;height:43px;transition:transform .35s}
+.home-flower svg{display:block;width:100%;height:100%}
+.home-flower .progress-petal{fill:#b4344d;fill-opacity:1}
+.home-flower .progress-petal:nth-child(even){fill:#de9424}
+.reopen:active .home-flower{transform:rotate(30deg)}
+.nav-names{font:italic 500 clamp(1.33rem,6.7vw,1.85rem)/1 var(--serif);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.vows{width:clamp(28px,8.7vw,39px);color:#af772d}
+.invitation-nav+#event-details,.tour-page .schedule-list article{scroll-margin-top:calc(61px + env(safe-area-inset-top))}
+.invitation-nav+#event-details{padding-top:34px}
