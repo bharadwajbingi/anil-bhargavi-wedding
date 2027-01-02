@@ -1,7 +1,15 @@
 'use strict';
 const FRAME_COUNT=576, FPS=24;
 const frameForProgress=p=>Math.min(FRAME_COUNT-1,Math.max(0,Math.round(p*(FRAME_COUNT-1))));
-const chapterForTime=t=>t>=18?4:t>=13.5&&t<16.3?3:t>=8.9&&t<11.7?2:t>=3.8&&t<6.9?1:t<2.9?0:-1;
+// Fade the entire card, including its paper, before replacing its contents.
+const cardWindows=[[0,0,2.86,3.48],[3.82,4.85,5.58,6.78],[8.91,9.86,10.51,11.63],[13.55,14.55,15.18,16.22],[18.15,19.75,24,25]];
+const chapterForTime=t=>cardWindows.findIndex(([start,,,end])=>t>=start&&t<end);
+function cardOpacity(ch,t){
+ if(ch<0)return 0;
+ const [a,b,c,d]=cardWindows[ch];
+ const u=Math.max(0,Math.min(1,b===a?1:(t-a)/(b-a),(d-t)/(d-c)));
+ return u*u*(3-2*u)
+}
 let walkCleanup=null;
 function flowerIcon(){
  const petals=Array.from({length:12},(_,i)=>`<path class="progress-petal" data-petal="${i}" transform="rotate(${i*30-90} 28 28)" d="M34 28 Q40 17 50 28 Q40 39 34 28Z"/>`).join('');
@@ -45,10 +53,18 @@ function mountWalkthrough(s){
  nav.innerHTML=`<button class="reopen" type="button" aria-label="Reopen invitation" title="Reopen invitation">
 
  <span class="nav-names">${esc(short(s.groomName))}
- <svg class="vows" viewBox="0 0 52 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65">
- <circle cx="18" cy="23" r="13"/><circle cx="34" cy="23" r="13"/>
- <path d="M26 3l4 4-4 5-4-5Z" fill="currentColor"/><path d="M17 4l2 3m16-3-2 3"/>
- </svg>${esc(short(s.brideName))}</span></button>`;
+ <svg class="heart-knot" viewBox="0 0 36 30" aria-hidden="true">
+ <path fill="#a43851" d="M18 27C14 23 3 16 3 9.6 3 1.8 13-.1 18 7 23-.1 33 1.8 33 9.6 33 16 22 23 18 27Z"/>
+ <path fill="none" stroke="#f5ce82" stroke-linecap="round" d="M7 10Q8 4 14 7M25 16l-6 6"/></svg>${esc(short(s.brideName))}</span>
+ <svg class="ab-seal" viewBox="0 0 60 60" aria-hidden="true">
+ <g fill="none" stroke="#b08240" stroke-width="1.4" stroke-linecap="round">
+ <path d="M23 7a24 24 0 1 0 14 0M22 10a21 21 0 1 0 16 0"/>
+ <path fill="#efcb7d" d="M30 12Q24 8 30 1Q36 8 30 12ZM28 12Q21 13 20 5Q27 6 28 12ZM32 12Q39 13 40 5Q33 6 32 12Z"/>
+ </g>
+ <text font-family="Cormorant,Georgia,serif" font-style="italic" font-size="32" fill="#76283d" x="12" y="39">A</text>
+ <text font-family="Cormorant,Georgia,serif" font-style="italic" font-size="32" fill="#985622" x="28" y="42">B</text>
+ <path d="M13 43Q26 35 44 45" stroke="#b7843d" fill="none" stroke-width="1.3"/>
+ </svg></button>`;
  root.after(nav,schedule);
  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),info=root.querySelector('#walk-information'),progress=root.querySelector('.floral-progress'),petals=[...root.querySelectorAll('.progress-petal')],loading=root.querySelector('.walk-load'),hint=root.querySelector('.walk-hint'),entry=root.querySelector('.entry-open'),fallback=root.querySelector('.walk-fallback');
  if(!ctx){root.replaceWith(old);return;}
@@ -80,7 +96,17 @@ function mountWalkthrough(s){
  draw(seconds);flock.style.top='10%';const displayed=n;
  if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
  let ch=chapterForTime(displayed/24);
- if(ch!==lastChapter){lastChapter=ch;info.innerHTML=ch<0?'':cards[ch];info.classList.toggle('empty',ch<0);info.classList.toggle('intro',ch===0);info.classList.toggle('final',ch===4);}
+ const opacity=cardOpacity(ch,seconds);
+ if(ch!==lastChapter){
+  lastChapter=ch;
+  if(ch>=0){
+   info.innerHTML=cards[ch];info.classList.toggle('intro',ch===0);info.classList.toggle('final',ch===4)
+  }
+  info.classList.toggle('empty',ch<0);
+ }
+ info.inert=opacity<.45;
+ info.style.opacity=String(opacity);
+ info.style.transform='translateY('+((1-opacity)*8)+'px)';
  if(ch===0){const label=info.querySelector('.eyebrow'),words=n>3?'Welcome to our wedding':titles[0];if(label.textContent!==words)label.textContent=words}
  const fraction=n/(FRAME_COUNT-1),filled=fraction*petals.length,percent=Math.round(fraction*100);
  if(progress.getAttribute('aria-valuenow')!==String(percent))progress.setAttribute('aria-valuenow',String(percent));

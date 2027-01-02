@@ -215,7 +215,7 @@ function garden(ctx,people,invalidate=()=>{}){
  function at(id,x,y,z,w,h,flat=false,bias=0){put(id,X+m*(x*Math.cos(a)-z*Math.sin(a)),y*m,Z+m*(z*Math.cos(a)+x*Math.sin(a)),w*m,h*m,flat?null:a,bias)}
  at('base'+k,0,-.32,0,5.2,1.22,true,.43);
  at('cloth'+k,0,.42,1.23,4.2,k===0?3.94:H);
- if(k)at('top'+k,0,H-.34,k===3?-.77:-.25,4.8,1.9); if(k===3)at('top3',0,H-.35,1.12,4.45,1.9);
+ if(k)at('top'+k,0,H-.34,k===3?-.77:-.25,4.8,1.9); 
  for(let s of [-1,1]){
  at('banana',s*2.43,0,1.25,1.24,2.5,true);
  if(k)at('pillar',s*1.83,.42,k===3?-.77:.14,.35,H,true);
@@ -242,6 +242,11 @@ function garden(ctx,people,invalidate=()=>{}){
   }
   const sun=c.createRadialGradient(323,214,4,323,214,163);sun.addColorStop(0,'#fffbd9');sun.addColorStop(.15,'#ffedabac');sun.addColorStop(1,'#ffc69300');
   box(130,30,380,365,sun);oval(323,214,15,15,'#ffffdf');
+ })
+ // One stationary ridge behind the moving foreground. The tower is embedded
+ // in this layer, so neither camera rotation nor dolly distance slides it.
+ art('ridge',360,184,()=>{
+  c.translate(-270,-224);
   for(let j=0;j<3;j++)for(let i=0;i<32;i++)oval(i*33,394+j*18+18*Math.sin(i*1.3+j),78,54+rand()*27,['#b8988a55','#978e8355','#6b907b99'][j])
  })
  art('edge',88,56,()=>{for(let i=0;i<3;i++)bouquet(18+26*i,27+5*Math.sin(i*4),17)})
@@ -290,12 +295,13 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  details.src='assets-botanicals.webp'
  const crops=[['lamp',844,0,250,634],['hedge',0,827,745,343],['urn',748,635,506,619]];
- // Hermite dolly track. Keep moving gently during each ceremony and
- // ease the pan independently of the distance to the next stage.
+ // Zero dolly velocity at each portrait, with a brief stationary landing.
  const rail=[
-  [0,-4.85,.05],[1.2,-4.45,1.14],[2.6,1.07,3.45],[4.55,6.03,.46],[5.8,6.48,.39],
-  [9.37,17.05,.51],[10.7,17.58,.42],[14.08,28.07,.49],
-  [15.45,28.57,.43],[19.4,36.36,.51],[24,37.32,0]
+  [0,-4.85,.05],[1.2,-4.45,1.14],[2.6,1.07,3.45],[4.53,6.11,.55],
+  [4.96,6.26,0],[5.34,6.26,0],[5.88,6.46,.62],
+  [9.38,17.14,.52],[9.91,17.31,0],[10.29,17.31,0],[10.76,17.5,.6],
+  [14.09,28.14,.54],[14.61,28.31,0],[14.99,28.31,0],[15.5,28.51,.6],
+  [19.4,36.36,.51],[24,37.32,0]
  ];
  function distance(t){
   let j=1;while(j<rail.length-1&&rail[j][0]<t)j++;
@@ -304,13 +310,17 @@ function garden(ctx,people,invalidate=()=>{}){
  }
  // Build a distance table once, using the same rail and pan as the renderer.
  // Give rapid turns more of each manual transition, in both directions.
- function pan(t){
-  return -.614*(S(2.88,4.66,t)-S(5.75,8.37,t))+.607*(S(7.32,9.58,t)-S(10.65,13.06,t))-.609*(S(12.05,14.22,t)-S(15.4,18.48,t))
+ function stageYaw(t,z=distance(t)){
+  // At the marked angles the seat, flower arch and portrait share the optical axis.
+  const lock=(end,start)=>Math.atan2(4.06,Math.max(end===12?5.74:5.69,end-z))*(1-S(start,start+1,t))+.615*S(start,start+1,t);
+  return -lock(12,5.75)*(S(2.88,4.66,t)-S(5.75,8.37,t))
+    +lock(23,10.65)*(S(7.32,9.58,t)-S(10.65,13.06,t))
+    -lock(34,15.4)*(S(12.05,14.22,t)-S(15.4,18.48,t))
  }
  const travelPath=new Float64Array(577);
  for(let i=1;i<travelPath.length;i++){
   const t=i/24,prev=(i-1)/24;
-  travelPath[i]=travelPath[i-1]+1+104*Math.abs(pan(t)-pan(prev))+5*Math.abs(distance(t)-distance(prev))
+  travelPath[i]=travelPath[i-1]+1+104*Math.abs(stageYaw(t)-stageYaw(prev))+5*Math.abs(distance(t)-distance(prev))
  }
  function along(frame){
   const i=Math.floor(frame);return travelPath[i]+(frame-i)*(travelPath[i+1]-travelPath[i])
@@ -326,7 +336,7 @@ function garden(ctx,people,invalidate=()=>{}){
  const z=distance(t),
  l=S(2.88,4.66,t)-S(5.75,8.37,t),b=S(7.32,9.58,t)-S(10.65,13.06,t),g=S(12.05,14.22,t)-S(15.4,18.48,t),s=l+b+g,
  x=.59*(b-l-g),y=2.74-.49*S(.3,3.9,t)-.34*s-.29*S(17,23,t)-.46*S(17.6,22.7,t),
- a=-.614*l+.607*b-.609*g,
+ a=stageYaw(t,z),
  pitch=-.115+.039*S(.1,3.75,t)+.004*s+.108*S(16.6,22.8,t),
  F=360*(1.14+.023*s+.159*S(18.5,23.8,t)),A=Math.sin(a),B=Math.cos(a),C=Math.sin(pitch),D=Math.cos(pitch);
  function point(X,Y,Z){let u=X-x,v=Y-y,w=Z-z,q=u*A+w*B,d=q*D+v*C,k=F/Math.max(.05,d);return [180+k*(u*B-w*A),320-k*(v*D-q*C),d,k]}
@@ -337,15 +347,12 @@ function garden(ctx,people,invalidate=()=>{}){
  const plaza=ctx.createLinearGradient(0,horizon,0,horizon+135);
  plaza.addColorStop(0,'#cea576');plaza.addColorStop(.48,'#ffe3b5');plaza.addColorStop(1,'#b78252');
  ctx.fillStyle=plaza;ctx.fillRect(0,horizon,360,640-horizon);
- // A landmark at infinity: constant size, bearing changes only with camera yaw.
  if(bank.rajagopuram){
-  const tx=180+600*(.218*B-A)/(B+.218*A),ty=horizon+4;
-  const h=119,w=94;
-  ctx.globalAlpha=1;
-  let tower=bank.rajagopuram;while(tower.small&&tower.height>h*ctx.canvas.width/180)tower=tower.small;
-  ctx.drawImage(tower,tx-w/2,ty-h,w,h);
-  ctx.globalAlpha=1;
+  let tower=bank.rajagopuram;
+  while(tower.small&&tower.height>108*ctx.canvas.width/180)tower=tower.small;
+  ctx.drawImage(tower,272,180,80,108)
  }
+ ctx.drawImage(bank.ridge,0,166,360,184);
  const bay=2310/(64-z),pan=(180-F*A/B)%bay;
  for(let i=pan-bay;i<361;i+=bay)ctx.drawImage(bank.arcade,i,horizon-bay*.35,bay+.5,bay*.475);
  function strip(u,v,f){
@@ -483,7 +490,9 @@ function garden(ctx,people,invalidate=()=>{}){
   const img=typeof o.id==='number'?people[o.id]:bank[o.id];
   if(!img||img.complete===false||!img.width)continue;
   const view=angle+Math.atan2(X-x,Z-z);
-  const offset=local*Math.cos(view)-depth*Math.sin(view);
+  // Keep the layered stage rigid from its approach through the camera hold.
+  const aligned=view*S(.15,.65,Math.abs(view));
+  const offset=local*Math.cos(aligned)-depth*Math.sin(aligned);
   const anchored=typeof o.id==='number'||o.id==='seat'||String(o.id).startsWith('base');
   const order=String(o.id).startsWith('base') ? .72 : o.id==='seat' ? .13 : typeof o.id==='number' ? -.16 : depth;
   queue.push({id:o.id,im:img,X:cx+(anchored?0:offset)*K,Y:cy-o.y*K,w:o.w*K,h:o.h*K,d:d+order,fade:1-S(.85,1.35,Math.abs(view))});

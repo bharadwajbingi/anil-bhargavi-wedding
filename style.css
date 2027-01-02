@@ -142,11 +142,11 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .tour-page #invite{position:fixed;inset:0;overflow:auto;overscroll-behavior-y:none;overflow-anchor:none;scrollbar-width:none}
 .walk-pin{touch-action:pinch-zoom}
 .walk-information:not(.intro):not(.empty){padding-bottom:calc(82px + env(safe-area-inset-bottom));padding-top:48px}
-.walk-information:not(.intro)>*{animation:unveil .4s ease-out both}
-@keyframes unveil{from{opacity:0;transform:translateY(10px)}}
+.walk-information{transition:none;will-change:opacity,transform}
+
 @media(max-height:720px){.walk-information:not(.intro):not(.empty){padding:30px 8px 62px}}
 @media(max-width:600px) and (orientation:portrait){#walk-canvas,.walk-fallback{height:100lvh;bottom:auto}}
-.walk-information.empty~.walk-controls:before{content:"";position:absolute;z-index:-1;inset:-35px -50vw -55px;background:linear-gradient(transparent,#fff6e5ec 53%,#fff6e5);pointer-events:none}
+.walk-controls:before{content:"";position:absolute;z-index:-1;inset:-35px -50vw -55px;background:linear-gradient(transparent,#fff6e5ec 53%,#fff6e5);pointer-events:none}
 #edit{display:none}
 .sky-flight{position:absolute;left:0;width:100%;top:12%;height:0;pointer-events:none;z-index:-1;color:#593d36}
 .sky-flight div{position:absolute;width:100%;animation:flycross 19s linear -8s infinite}
@@ -164,7 +164,8 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .invitation-nav{position:sticky;top:0;z-index:8;background:linear-gradient(110deg,#fbefd9,#fff9ed 50%,#fbefd9);border-bottom:1px solid #d9b579;box-shadow:0 3px 14px #6a381313;padding-top:env(safe-area-inset-top)}
 .invitation-nav .reopen{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:60px;border:0;background:transparent;box-shadow:none;color:#72263b;padding:0 56px;border-radius:0}
 .nav-names{font:italic 500 clamp(1.33rem,6.7vw,1.85rem)/1 var(--serif);display:flex;align-items:center;gap:7px;white-space:nowrap}
-.vows{width:clamp(28px,8.7vw,39px);color:#af772d}
+.heart-knot{width:clamp(20px,5.6vw,25px);height:auto}
+.ab-seal{position:absolute;right:max(10px,env(safe-area-inset-right));width:45px;height:45px;top:7px}
 .invitation-nav+#event-details,.tour-page .schedule-list article{scroll-margin-top:calc(61px + env(safe-area-inset-top))}
 .invitation-nav+#event-details{padding-top:34px}
 
@@ -172,12 +173,22 @@ html.tour-page,html.tour-page body{height:100%;overflow:hidden;overscroll-behavi
 .tour-flower{position:fixed;z-index:10;left:max(9px,env(safe-area-inset-left));top:max(8px,calc(env(safe-area-inset-top) + 5px));display:grid;place-items:center;border:0;width:44px;height:44px;background:none;padding:0;border-radius:50%}
 .tour-flower .floral-progress{position:static;width:43px;height:43px;transition:transform .28s}
 .tour-flower:active .floral-progress{transform:rotate(30deg)}
-.corner-actions,.corner-actions.outside-tour{right:max(9px,env(safe-area-inset-right));flex-direction:row;gap:0}
+.corner-actions,.corner-actions.outside-tour{right:max(9px,env(safe-area-inset-right));flex-direction:column;gap:2px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));background:#fff8eaf5;border:1px solid #b987494f;border-radius:26px;box-shadow:0 3px 12px #56251712}
 #screen-mode{filter:drop-shadow(0 1px 3px #fff8dc)}
 #screen-mode[aria-pressed=false] path:last-child,#screen-mode[aria-pressed=true] path:first-child{display:none}
-@media(max-width:430px){
- .invitation-nav .reopen{padding:0 96px 0 58px}
- .nav-names{font-size:clamp(19px,6vw,25px);gap:5px}
-}
-@media(max-width:335px){.nav-names{font-size:18px}.vows{width:24px}}
+@media(max-width:430px){.nav-names{font-size:clamp(22px,7.2vw,28px);gap:6px}}
 .screen-note{position:fixed;z-index:20;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fff6e5;color:#72263b;border:1px solid #d9b579;padding:8px 14px;border-radius:15px;width:max-content;max-width:90vw;font-size:.83rem;pointer-events:none}
+
+.corner-actions .music-icon{width:30px;height:30px}
+.corner-actions button{color:#7a2940}
+#screen-mode:not([hidden])+button:before{content:"";position:absolute;top:45px;width:22px;height:1px;background:#cfab71}
+.end{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+@media(max-width:600px){
+ .walk-controls{left:0;right:62px;transform:none;max-width:none;gap:clamp(7px,3vw,15px);padding:0 3px}
+ .walk-controls .walk-hint{letter-spacing:0}
+ .walk-venue{max-width:calc(100vw - 120px)}
+}
+@media(max-width:354px){
+ .walk-controls .walk-hint,.walk-controls .walk-hint.subtle{font-size:0}
+ .walk-controls .walk-hint:after{content:"Swipe ↑";font-size:.72rem}
+}
