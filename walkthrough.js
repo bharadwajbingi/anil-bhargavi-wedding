@@ -1,0 +1,111 @@
+'use strict';
+const FRAME_COUNT=576, FPS=24;
+const frameForProgress=p=>Math.min(FRAME_COUNT-1,Math.max(0,Math.round(p*(FRAME_COUNT-1))));
+const chapterForTime=t=>t>=18?4:t>=13.5&&t<16.3?3:t>=8.9&&t<11.7?2:t>=3.8&&t<6.9?1:t<2.9?0:-1;
+let walkCleanup=null;
+function mountWalkthrough(s){
+ if(walkCleanup)walkCleanup();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const hero=invite.querySelector('.hero'),cover=invite.querySelector('.cover'),journey=invite.querySelector('.journey');
+ if(!hero||!cover||!journey)return;
+ const old=journey.cloneNode(true);
+ let root=document.createElement('section');root.className='walk';root.id='top';
+ root.innerHTML=`<div class="walk-pin"><div class="walk-frame"><canvas id="walk-canvas" width="720" height="1280" role="img" aria-label="Illustrated journey through the wedding courtyard"></canvas><div class="walk-fallback" aria-hidden="true"></div><div class="walk-top"><span>${esc(short(s.groomName))} &amp; ${esc(short(s.brideName))}</span><button type="button" class="walk-play">▶ Play tour</button><button type="button" class="walk-skip">Event details</button></div><div class="walk-information" id="walk-information"></div><div class="walk-progress"><div class="walk-bar"></div></div><div class="walk-hint">Scroll to explore</div><div class="walk-load" aria-live="polite"></div></div></div>`;
+ const breeze=document.createElement('div');
+ breeze.className='rose-drift';breeze.setAttribute('aria-hidden','true');
+ for(let i=0;i<18;i++){
+  const petal=document.createElement('i'),duration=11+(i*7%13)*.64;
+  const lane=4+(i*13%25);
+  petal.style.cssText='left:'+(i%2?100-lane:lane)+'%;width:'+(8+i*5%9)+'px;--fall:'+duration+'s;--start:'+(-duration*((i*7%18)+.4)/18)+'s;--wind:'+(i%2?-1:1)*(11+i%6*3)+'px;--spin:'+(3.6+i%7*.47)+'s';
+  breeze.append(petal)
+ }
+ root.querySelector('.walk-frame').append(breeze);
+ hero.before(root);hero.remove();cover.remove();journey.remove();
+ const schedule=document.createElement('section');schedule.className='schedule';schedule.id='event-details';schedule.innerHTML=`<p class="eyebrow">Wedding celebrations</p><h2>You're invited</h2><p class="schedule-intro">${esc(s.groomName)} &amp; ${esc(s.brideName)}<br>${esc(s.familyNote)}</p>${deco}<div class="schedule-list">${s.events.map((e,i)=>`<article id="${esc(e.id)}"><p class="eyebrow">${esc(e.dateLabel)}</p><h3>${esc(e.title)}</h3><p>${esc(e.timeLabel||'Timing to be announced')}${e.muhurtam?' · '+esc(e.muhurtam):''}</p><p><strong>${esc(e.venueName)}</strong><br>${esc(e.venueAddress)}</p>${maps(e)}<button class="walk-revisit plain" data-stop="${i+1}">Revisit scene</button></article>`).join('')}</div>`;
+ root.after(schedule);
+ const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),info=root.querySelector('#walk-information'),bar=root.querySelector('.walk-bar'),loading=root.querySelector('.walk-load'),hint=root.querySelector('.walk-hint'),fallback=root.querySelector('.walk-fallback');
+ if(!ctx){root.replaceWith(old);return;}
+ const pin=root.querySelector('.walk-pin');
+ let quality=0,full=3,motion=2.5,settle=0;
+ function resolution(scale){
+  if(quality===scale)return;
+  quality=scale;canvas.width=360*scale;canvas.height=640*scale;
+  ctx.scale(scale,scale);ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality=scale===full?'high':'medium';
+ }
+ function sharpen(){
+  if(!destroyed&&visible&&!playing&&target===position&&quality!==full){
+   resolution(full);paint(position);
+  }
+ }
+  const titles=['With the blessings of our families','The promise','Blessings for the bride','Blessings for the groom','The sacred union'];
+ const stops=[0,5.15,10.1,14.8,21.7];
+ const cards=[`<p class="eyebrow">${titles[0]}</p><h1>${esc(short(s.groomName))} <i>&amp;</i> ${esc(short(s.brideName))}</h1><p class="walk-date">${esc(s.heroDateFull)}</p>`,...s.events.map((e,i)=>`<p class="eyebrow">${titles[i+1]}</p><h2>${esc(e.title)}</h2><p class="walk-date">${esc(e.dateLabel)}</p><p class="walk-time">${esc(e.timeLabel||'Timing to be announced')}</p><div class="walk-venue"><span>${esc(e.venueName)}</span>${maps(e)}</div>`)];
+  info.innerHTML=cards[0];info.classList.add('intro');
+ let destroyed=false,raf=0,lastFrame=-1,lastChapter=-2,target=0,visible=true;
+ const portraits=s.events.map((e,i)=>{let im=new Image();im.onload=()=>{lastFrame=-1;request()};im.src=safeImage(e.imageUrl)||DEFAULT.events[i].imageUrl;return im;});
+ const draw=garden(ctx,portraits,()=>{lastFrame=-1;request()});
+ function paint(n){
+ let seconds=n/FPS;
+ // Ease over the ceremony, retaining the source path and each stop.
+ for(const mid of stops.slice(1)){
+  const u=(seconds-mid)/2.12;
+  if(Math.abs(u)<1){seconds-=.35*Math.sin(Math.PI*u)*(1-u*u);break}
+ }
+ draw(seconds);const displayed=n;
+ if(lastChapter===-2){fallback.style.opacity='0';canvas.style.opacity='1'}
+ let ch=chapterForTime(displayed/24);
+ if(ch!==lastChapter){lastChapter=ch;info.innerHTML=ch<0?'':cards[ch];info.classList.toggle('empty',ch<0);info.classList.toggle('intro',ch===0);info.classList.toggle('final',ch===4);}
+ bar.style.transform='scaleX('+n/(FRAME_COUNT-1)+')';if((n>=550)!==(hint.textContent==='Continue for venue details'))hint.textContent=n>=550?'Continue for venue details':'Scroll to explore';
+ hint.classList.toggle('subtle',n>70);
+ }
+ function request(){if(!raf&&!destroyed)raf=requestAnimationFrame(tick)}
+
+ const play=root.querySelector('.walk-play');
+ let startScroll=0,playing=false,prev=0,lastTick=0,slow=0,span=1,origin=0,position=-1;
+ function measure(){
+ const ratio=Math.max(canvas.clientWidth/360,canvas.clientHeight/640)*(window.devicePixelRatio||1);
+ full=Math.min(3.5,Math.max(2,Math.ceil(ratio*4)/4));motion=Math.min(full,2.5);lastFrame=-1;
+ span=Math.max(1,root.offsetHeight-pin.offsetHeight);origin=root.getBoundingClientRect().top+window.scrollY;request()}
+ function stop(sync=true){
+  if(!playing)return;
+  playing=false;play.textContent='▶ Play tour';
+  if(sync)window.scrollTo({top:origin+span*position/575,behavior:'instant'});
+ }
+ function tick(now){
+  raf=0;if(destroyed||!visible)return;
+  let delta=now-lastTick;lastTick=now;
+  if(playing){
+   let dt=prev?Math.min(500,now-prev):0;prev=now;
+   position=target=Math.min(575,position+dt*575/24000);
+  }else{
+   target=Math.max(0,Math.min(575,(window.scrollY-origin)*575/span));
+   if(position<0||Math.abs(target-position)<.035)position=target;
+   else position+=(target-position)*(1-Math.exp(-Math.min(64,delta)/52));
+  }
+  if(lastFrame!==position){
+   if(delta>26&&delta<200)slow++;else slow=Math.max(0,slow-0.4);
+   if(slow>=9&&motion>2){motion-=.25;slow=0}
+   const moving=playing||position!==target;
+   if(!quality||moving)resolution(moving?motion:full);
+   clearTimeout(settle);
+   paint(position);lastFrame=position;
+  }
+  if(playing&&position>=575)stop();
+  if(playing||target!==position)request();
+  else if(quality!==full){clearTimeout(settle);settle=setTimeout(sharpen,85)}
+ }
+ play.onclick=()=>{if(playing)return stop();startScroll=window.scrollY;playing=true;prev=0;if(position>=574||position<0)position=0;play.textContent='Ⅱ Pause';request()};
+ const interrupt=e=>{if(playing&&!play.contains(e.target))stop()};
+ const hide=()=>{if(document.hidden)stop()};document.addEventListener("visibilitychange",hide);
+ const actions=['pointerdown','wheel','keydown','touchmove'];
+ actions.forEach(k=>addEventListener(k,interrupt,{passive:true}));
+ function onScroll(){if(playing&&Math.abs(window.scrollY-startScroll)>2)stop(false);request()}
+ function goTo(sec){stop(false);window.scrollTo({top:origin+span*sec/24,behavior:'smooth'});}
+ root.querySelector('.walk-skip').onclick=()=>schedule.scrollIntoView({behavior:'smooth'});
+ for(let btn of schedule.querySelectorAll('.walk-revisit'))btn.onclick=()=>goTo(stops[Number(btn.dataset.stop)]);
+ let watch=new IntersectionObserver(e=>{visible=e[0].isIntersecting;breeze.classList.toggle('rest',!visible);if(visible)request()},{rootMargin:'100px'});watch.observe(pin);measure();
+ addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});
+ request();
+ walkCleanup=()=>{destroyed=true;clearTimeout(settle);stop(false);document.removeEventListener("visibilitychange",hide);actions.forEach(k=>removeEventListener(k,interrupt));watch.disconnect();removeEventListener('scroll',onScroll);removeEventListener('resize',measure);cancelAnimationFrame(raf);};
+}
